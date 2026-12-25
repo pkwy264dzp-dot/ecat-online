@@ -1,0 +1,2498 @@
+<!DOCTYPE html>
+
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小萌電子貓 Online - 公會・寵物孵蛋・成就稱號完全體</title>
+<style>
+  :root {
+    --bg: #1e1e2e; --panel: #2a2a40; --accent: #f5c2e7;
+    --text: #cdd6f4; --gold: #f9e2af; --green: #a6e3a1; --red: #f38ba8; --gem: #89dceb; --rare: #fab387;
+  }
+  * { box-sizing: border-box; font-family: 'Courier New', monospace, sans-serif; }
+  body { margin: 0; padding: 20px; background: radial-gradient(circle at 15% -10%, #2b2b41 0%, var(--bg) 55%); color: var(--text); display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+  h1 { color: var(--accent); margin-bottom: 5px; letter-spacing: 1px; }
+  .status-bar { font-size: 13px; margin-bottom: 15px; color: var(--green); text-align: center; }
+  .container { display: grid; grid-template-columns: 360px 1fr; gap: 20px; max-width: 1200px; width: 100%; }
+  @media (max-width: 900px) { .container { grid-template-columns: 1fr; } }
+  .card { background: linear-gradient(160deg, #30304a 0%, var(--panel) 100%); border-radius: 12px; padding: 16px; box-shadow: 0 6px 18px rgba(0,0,0,0.35); margin-bottom: 16px; border: 1px solid #34344e; }
+  .card h2 { margin-top: 0; font-size: 17px; border-bottom: 1px solid #45475a; padding-bottom: 8px; }
+  canvas { border: 3px solid #585b70; border-radius: 8px; display: block; margin: 0 auto 12px; width: 280px; height: 240px; background: #181825; }
+  .btn { background: #45475a; color: var(--text); border: none; padding: 7px 10px; border-radius: 6px; cursor: pointer; font-weight: bold; margin: 2px; transition: 0.15s; font-size: 12px; }
+  .btn:hover { background: #585b70; transform: translateY(-1px); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .btn-primary { background: #cba6f7; color: #11111b; }
+  .btn-gold { background: var(--gold); color: #11111b; }
+  .btn-gem { background: var(--gem); color: #11111b; }
+  .btn-danger { background: var(--red); color: #11111b; }
+  .btn-rare { background: var(--rare); color: #11111b; }
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 13px; }
+  .stat-box { background: #181825; padding: 8px; border-radius: 6px; }
+  .set-badge { background: rgba(249, 226, 175, 0.15); border: 1px solid var(--gold); color: var(--gold); padding: 6px 10px; border-radius: 6px; font-size: 12px; margin-top: 8px; }
+  .list-item { display: flex; justify-content: space-between; align-items: center; background: #181825; padding: 10px; border-radius: 6px; margin-bottom: 8px; font-size: 13px; gap: 8px; flex-wrap: wrap; }
+  input[type="text"], input[type="number"], select { background: #181825; border: 1px solid #585b70; color: var(--text); padding: 8px; border-radius: 6px; width: 100%; margin-bottom: 8px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 12px; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  .battle-log { background: #11111b; border: 1px solid #45475a; border-radius: 8px; padding: 12px; height: 220px; overflow-y: auto; font-size: 13px; line-height: 1.6; }
+  .hp-bar-bg { background: #313244; height: 12px; border-radius: 6px; overflow: hidden; margin: 4px 0 10px; }
+  .hp-bar-fill { background: var(--green); height: 100%; transition: width 0.3s; }
+  .affix-tag { color: var(--rare); font-size: 12px; font-weight: bold; }
+  .slot-badge { display: inline-block; background: #313244; color: #89b4fa; padding: 2px 6px; border-radius: 4px; font-size: 11px; margin-right: 4px; }
+  .afk-box { background: linear-gradient(135deg, #181825 0%, #242438 100%); border: 1px solid var(--green); border-radius: 8px; padding: 10px; margin-bottom: 12px; }
+  .rebirth-banner { background: linear-gradient(135deg, #2b1d38 0%, #3b234a 100%); border: 1px solid var(--accent); border-radius: 8px; padding: 12px; margin-bottom: 15px; }
+  .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.75); justify-content: center; align-items: center; z-index: 999; }
+  .modal-box { background: var(--panel); border: 2px solid var(--gem); border-radius: 12px; padding: 20px; max-width: 420px; width: 90%; box-shadow: 0 8px 24px rgba(0,0,0,0.5); max-height: 80vh; overflow-y: auto; }
+  .pay-method { display: block; background: #181825; border: 1px solid #585b70; padding: 10px; border-radius: 6px; margin-bottom: 8px; cursor: pointer; }
+  .rarity-common { color: #a6adc8; }
+  .rarity-rare { color: #89b4fa; }
+  .rarity-epic { color: #cba6f7; }
+  .rarity-legendary { color: #f9e2af; }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 10px; border: 1px solid currentColor; }
+  .pet-chip { background: #181825; border-radius: 8px; padding: 10px; font-size: 13px; border-left: 4px solid #585b70; margin-bottom: 8px; }
+  .ach-card { background: #181825; border-radius: 8px; padding: 10px; margin-bottom: 8px; border-left: 4px solid #585b70; }
+  .ach-card.done { border-left-color: var(--green); }
+  .ach-card.ready { border-left-color: var(--gold); box-shadow: inset 0 0 0 1px rgba(249,226,175,.28); }
+  .prog-outer { background: #313244; height: 8px; border-radius: 4px; overflow: hidden; margin-top: 6px; }
+  .prog-inner { background: var(--gem); height: 100%; transition: width 0.4s; }
+  .title-chip { display: inline-block; background: #181825; border: 1px solid #585b70; border-radius: 16px; padding: 5px 11px; margin: 3px; font-size: 12px; cursor: pointer; transition: 0.15s; }
+  .title-chip:hover { border-color: var(--accent); }
+  .title-chip.active { border-color: var(--gold); color: var(--gold); background: rgba(249,226,175,.12); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  @media (max-width: 520px) { .grid2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+  <h1>🐱 小萌電子貓 Online</h1>
+  <div class="status-bar" id="connStatus">狀態初始化中...</div>
+
+  <div class="container">
+    <!-- 左側：貓咪房間、轉生階級、掛機寶箱與體質 -->
+    <div>
+      <div class="card">
+        <h2 id="roomTitle">我的貓窩</h2>
+        <canvas id="catCanvas" width="280" height="240"></canvas>
+
+    <div style="font-size: 13px; display: flex; justify-content: space-between; align-items: center;">
+      <strong style="color:var(--gold); font-size: 14px;">
+        🏅 Lv.<span id="uiLevel">1</span> <span id="uiRebirthBadge" style="color:var(--accent)"></span>
+      </strong>
+      <span style="color:#a6adc8;">EXP: <span id="uiExp">0</span> / <span id="uiMaxExp">100</span></span>
+    </div>
+    <div class="hp-bar-bg" style="height: 10px;">
+      <div id="expBarFill" class="hp-bar-fill" style="width:0%; background: var(--gold);"></div>
+    </div>
+
+    <div id="titleBadgeRow" style="font-size:12px; margin-bottom:10px;"></div>
+
+    <!-- 掛機修行收益箱 -->
+    <div class="afk-box" id="afkPanel">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+        <strong style="color:var(--green); font-size: 13px;">⏳ 掛機修行中（支援離線累積）</strong>
+        <span style="font-size: 11px; color:#a6adc8;" id="afkRateText">+4 EXP / 分</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 12px;">
+          累積：<strong style="color:var(--accent)" id="afkPendingExp">0</strong> EXP /
+          <strong style="color:var(--gold)" id="afkPendingCoins">0</strong> 💰
+        </span>
+        <button class="btn btn-primary" onclick="claimAfkRewards()">領取掛機收益</button>
+      </div>
+    </div>
+
+    <label style="font-size: 12px; color: #a6adc8;">🌍 切換房間環境（影響戰鬥與掛機效率）：</label>
+    <select id="envSelect" aria-label="切換房間環境" onchange="changeEnvironment(this.value)"></select>
+    <div id="envDesc" style="font-size: 12px; color: var(--accent); margin-bottom: 10px;"></div>
+
+    <!-- 體力條 -->
+    <div style="font-size: 12px; display: flex; justify-content: space-between;">
+      <span>⚡ 貓咪體力（每分鐘 +1）</span>
+      <strong style="color:var(--green)"><span id="uiEnergy">100</span> / 100</strong>
+    </div>
+    <div class="hp-bar-bg" style="height: 10px;">
+      <div id="energyBarFill" class="hp-bar-fill" style="width:100%; background: #89b4fa;"></div>
+    </div>
+
+    <div style="text-align: center;">
+      <button class="btn btn-primary" onclick="petCat()">撫摸 (-5⚡ / +15💰 / +6EXP)</button>
+      <button class="btn" id="eatSnackBtn" onclick="eatSnack()">🐟 免費魚乾（3/3）</button>
+      <button class="btn" id="returnHomeBtn" style="display:none;" onclick="goHome()">🏠 回到自己家</button>
+    </div>
+    <div style="margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-weight: bold; font-size: 13px;">
+      <div>💰 金幣: <span id="uiCoins" style="color:var(--gold)">0</span></div>
+      <div>💎 鑽石: <span id="uiGems" style="color:var(--gem)">0</span></div>
+      <div>🏆 勝場: <span id="uiWins" style="color:var(--green)">0</span></div>
+      <div>⭐ 積分: <span id="uiScore" style="color:var(--accent)">0</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📊 貓咪體質（含轉生、公會、寵物與稱號加成）</h2>
+    <div class="stats-grid" id="statsDisplay"></div>
+    <div id="activeSetsDisplay"></div>
+  </div>
+</div>
+
+<!-- 右側：功能分頁 -->
+<div>
+  <div class="tabs" role="tablist">
+    <button class="btn btn-primary" role="tab" data-tab="tabBag" aria-selected="true" onclick="switchTab('tabBag')">🎒 裝備庫與珠寶鑲嵌</button>
+    <button class="btn btn-rare" role="tab" data-tab="tabRebirth" aria-selected="false" onclick="switchTab('tabRebirth')">🌌 血脈轉生</button>
+    <button class="btn btn-gold" role="tab" data-tab="tabQuests" aria-selected="false" onclick="switchTab('tabQuests')">📋 每日任務</button>
+    <button class="btn btn-danger" role="tab" data-tab="tabDungeon" aria-selected="false" onclick="switchTab('tabDungeon')">🐉 挑戰副本 (-15⚡)</button>
+    <button class="btn" role="tab" data-tab="tabShop" aria-selected="false" onclick="switchTab('tabShop')">🛍️ 商店</button>
+    <button class="btn btn-gold" role="tab" data-tab="tabMarket" aria-selected="false" onclick="switchTab('tabMarket')">⚖️ 交易市場</button>
+    <button class="btn btn-gem" role="tab" data-tab="tabTopUp" aria-selected="false" onclick="switchTab('tabTopUp')">💎 儲值</button>
+    <button class="btn" role="tab" data-tab="tabRank" aria-selected="false" onclick="switchTab('tabRank')">🏆 排行榜</button>
+    <button class="btn" role="tab" data-tab="tabGuest" aria-selected="false" onclick="switchTab('tabGuest')">💌 留言板</button>
+    <button class="btn btn-primary" role="tab" data-tab="tabGuild" aria-selected="false" onclick="switchTab('tabGuild')">🤝 公會</button>
+    <button class="btn btn-rare" role="tab" data-tab="tabPets" aria-selected="false" onclick="switchTab('tabPets')">🥚 寵物與孵蛋</button>
+    <button class="btn btn-gold" role="tab" data-tab="tabAchievements" aria-selected="false" onclick="switchTab('tabAchievements')">🏅 成就稱號</button>
+  </div>
+  <div id="tabNavigator" style="font-size:11px; color:#a6adc8; margin:-4px 0 10px;"></div>
+
+  <!-- 分頁 1：裝備庫、強化與珠寶鑲嵌 -->
+  <div id="tabBag" class="card tab-content active">
+    <h2>🎨 選擇花色</h2>
+    <div style="margin-bottom: 15px;" id="furSelector"></div>
+    <h2>🔨 全身裝備（強化 +3 覺醒詞綴 / 支援珠寶插槽鑲嵌！）</h2>
+    <div id="bagList"></div>
+  </div>
+
+  <!-- 分頁 2：血脈轉生與神獸覺醒 -->
+  <div id="tabRebirth" class="card tab-content">
+    <h2>🌌 血脈轉生與神獸覺醒殿堂</h2>
+    <div class="rebirth-banner">
+      <strong style="color:var(--accent); font-size:15px;">✨ 當前轉生階級：<span id="rebirthCountText">0</span> 轉</strong>
+      <p style="font-size:13px; line-height:1.6; margin:8px 0;">
+        當貓咪達到 <strong>Lv.10</strong> 時，可進行血脈轉生：<br>
+        1. 保留所有裝備、武器、珠寶、金幣與鑽石。<br>
+        2. 每 1 轉永久提升 <strong>全屬性 +25%</strong> 與 <strong>掛機收益 +30%</strong>。<br>
+        3. 首次轉生永久解鎖神獸外觀<strong>【🌌 星界九尾神貓】</strong>！
+      </p>
+      <button class="btn btn-primary" id="rebirthBtn" onclick="performRebirth()">🌌 進行血脈轉生 (需 Lv.10)</button>
+    </div>
+  </div>
+
+  <!-- 分頁 3：每日任務 -->
+  <div id="tabQuests" class="card tab-content">
+    <h2>📋 每日養成任務（跨日自動重置）</h2>
+    <div id="questList"></div>
+  </div>
+
+  <!-- 分頁 4：挑戰副本與戰鬥紀錄 -->
+  <div id="tabDungeon" class="card tab-content">
+    <h2>🐉 PvE 挑戰副本（每次消耗 15⚡，勝利獲得大量經驗與神裝！）</h2>
+    <div id="dungeonList"></div>
+    <div id="battleHpBars" style="display:none; margin-top:16px;">
+      <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:bold;">
+        <span id="p1Name">我方</span>
+        <span id="p2Name">首領</span>
+      </div>
+      <div class="hp-bar-bg"><div id="p1HpFill" class="hp-bar-fill" style="width:100%;"></div></div>
+      <div class="hp-bar-bg"><div id="p2HpFill" class="hp-bar-fill" style="width:100%; background:var(--red);"></div></div>
+      <div style="display:flex; justify-content:space-between; font-size:11px; color:#a6adc8;">
+        <span id="p1HpText">100/100</span>
+        <span id="p2HpText">100/100</span>
+      </div>
+      <div class="battle-log" id="battleLog" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <!-- 分頁 5：商店 -->
+  <div id="tabShop" class="card tab-content">
+    <h2>🛍️ 官方裝備商店（頭飾 / 頸飾 / 武器 / 可鑲嵌珠寶 / 美妝時裝 / 美甲）</h2>
+    <div id="shopList"></div>
+  </div>
+
+  <!-- 分頁 6：交易市場 -->
+  <div id="tabMarket" class="card tab-content">
+    <h2>⚖️ 自由交易市場（暫停交易）</h2>
+    <p class="set-badge" style="border-color:var(--gold); color:var(--gold);">安全維護中：目前可瀏覽既有商品，但暫停上架、購買、下架及領取收益。</p>
+    <div class="set-badge" style="border-color:var(--gem); color:var(--gem);">
+      📦 待領收益：<span id="pendingCoins">0</span> 金幣 / <span id="pendingGems">0</span> 鑽石
+      <button class="btn" disabled>暫停領取</button>
+    </div>
+    <h2 style="margin-top:14px;">📤 上架背包裝備</h2>
+    <select id="sellItemSelect" aria-label="選擇要上架的裝備"></select>
+    <div class="grid2">
+      <input type="number" id="sellPriceInput" placeholder="售價" min="1">
+      <select id="sellCurrencySelect" aria-label="選擇販售貨幣">
+        <option value="coins">💰 金幣</option>
+        <option value="gems">💎 鑽石</option>
+      </select>
+    </div>
+    <button class="btn" disabled>線上交易暫停中</button>
+    <h2 style="margin-top:14px;">🛒 市場上架商品列表</h2>
+    <div id="marketList"></div>
+  </div>
+
+  <!-- 分頁 7：儲值 -->
+  <div id="tabTopUp" class="card tab-content">
+    <h2>💎 貓薄荷鑽石儲值 &amp; 皇家限定直購</h2>
+    <div id="iapList"></div>
+  </div>
+
+  <!-- 分頁 8：排行榜 -->
+  <div id="tabRank" class="card tab-content">
+    <h2>🏆 全服戰力榜（可拜訪或發起 PvP 切磋）</h2>
+    <div id="leaderboardList"></div>
+  </div>
+
+  <!-- 分頁 9：留言板 -->
+  <div id="tabGuest" class="card tab-content">
+    <h2>💌 房間留言板與送禮</h2>
+    <div id="guestbookList"></div>
+    <input type="text" id="msgInput" placeholder="留下你的話...">
+    <button class="btn" onclick="sendMessage(0)">純留言</button>
+    <button class="btn" disabled>送金幣暫停中</button>
+  </div>
+
+  <!-- 分頁 10：公會 -->
+  <div id="tabGuild" class="card tab-content">
+    <h2>🤝 貓咪公會殿堂</h2>
+    <p class="set-badge" style="border-color:var(--gold); color:var(--gold);">安全維護中：公會資訊與成員名冊仍可瀏覽；建立、加入、退出及捐獻暫停。</p>
+    <div id="guildStatusBox"></div>
+    <div id="guildNotJoined">
+      <label style="font-size:12px; color:#a6adc8;">建立你的公會（需要 1000 💰）</label>
+      <input type="text" id="guildNameInput" placeholder="輸入公會名稱（2-12 字）">
+      <button class="btn" disabled>建立公會暫停中</button>
+      <h2 style="margin-top:18px;">🔥 可加入的公會</h2>
+      <div id="guildList"></div>
+    </div>
+    <div id="guildJoined" style="display:none;">
+      <h2>🏛️ 公會成員名冊</h2>
+      <div id="guildMembers"></div>
+      <h2>💝 捐獻換取公會貢獻</h2>
+      <p style="font-size:12px; color:#a6adc8;">捐獻可提升公會經驗與等級（第 N 級需 500 × N 貢獻，公會上限 Lv.20），公會等級越高，所有成員獲得的全屬性加成越多（每級 +2%）。<span id="guildDonateLeft" style="color:var(--gold);"></span></p>
+      <button class="btn" disabled>金幣捐獻暫停中</button>
+      <button class="btn" disabled>鑽石捐獻暫停中</button>
+      <button class="btn" disabled>退出公會暫停中</button>
+    </div>
+  </div>
+
+  <!-- 分頁 11：寵物與孵蛋 -->
+  <div id="tabPets" class="card tab-content">
+    <h2>🥚 寵物繁殖與孵蛋工坊</h2>
+    <div class="afk-box" style="border-color:var(--rare);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <strong style="color:var(--rare); font-size:13px;">🧺 孵化巢位</strong>
+        <span style="font-size:11px; color:#a6adc8;" id="eggNestCount"></span>
+      </div>
+      <div class="grid2">
+        <button class="btn btn-gold" onclick="buyEgg('normal')">🥚 普通寵物蛋 (300💰 / 30秒)</button>
+        <button class="btn btn-gem" onclick="buyEgg('premium')">🌟 高級寵物蛋 (30💎 / 10秒)</button>
+      </div>
+    </div>
+    <h2>🪺 孵化中的蛋</h2>
+    <div id="eggList"></div>
+    <h2>🐾 我的寵物（每隻提供母體屬性 +1.5% × 稀有度係數，上限 12 隻）</h2>
+    <div id="petList"></div>
+    <h2>💞 寵物繁殖（需一公一母，消耗 500💰，親代 6 小時冷卻）</h2>
+    <div class="grid2">
+      <select id="breedParentA" aria-label="選擇繁殖親代（第一隻）"></select>
+      <select id="breedParentB" aria-label="選擇繁殖親代（第二隻）"></select>
+    </div>
+    <button class="btn btn-rare" onclick="breedPets()">💞 開始繁殖</button>
+    <p style="font-size:12px; color:#a6adc8; margin-top:10px;">繁殖蛋以稀有與史詩為主（稀有 40%、史詩 32%），且子代有 60% 機率繼承雙親其一的外觀血統；同一隻寵物 6 小時內不能再次作為親代。想拼傳說寵物建議用高級蛋（傳說機率 15%）。</p>
+  </div>
+
+  <!-- 分頁 12：成就稱號 -->
+  <div id="tabAchievements" class="card tab-content">
+    <h2>🏅 成就殿堂</h2>
+    <div id="titleBox"></div>
+    <h2 style="margin-top:16px;">📜 成就清單</h2>
+    <div id="achievementList"></div>
+  </div>
+</div>
+
+  </div>
+
+  <!-- 珠寶鑲嵌 Modal -->
+
+  <div id="socketModal" class="modal-overlay">
+    <div class="modal-box">
+      <h2 style="color:var(--gem);">💎 選擇要鑲嵌的珠寶</h2>
+      <div id="socketTargetName" style="font-size:13px; margin-bottom:10px; color:#a6adc8;"></div>
+      <div id="socketGemList"></div>
+      <button class="btn" onclick="closeSocketModal()">關閉</button>
+    </div>
+  </div>
+
+  <!-- 模擬金流收銀台 Modal -->
+
+  <div id="checkoutModal" class="modal-overlay">
+    <div class="modal-box">
+      <h2 style="color:var(--gem);">💳 模擬金流收銀台</h2>
+      <div id="checkoutItemInfo" style="font-size:13px; margin-bottom:12px; line-height:1.7;"></div>
+      <label class="pay-method"><input type="radio" name="payGateway" value="ECPay 綠界科技" checked> 🟢 ECPay 綠界科技</label>
+      <label class="pay-method"><input type="radio" name="payGateway" value="NewebPay 藍新金流"> 🔵 NewebPay 藍新金流</label>
+      <label class="pay-method"><input type="radio" name="payGateway" value="LINE Pay 行動支付"> 💬 LINE Pay 行動支付</label>
+      <div style="margin-top:10px;">
+        <button class="btn btn-gem" id="confirmPayBtn" disabled onclick="processMockPayment()">確認模擬付款</button>
+        <button class="btn" onclick="closeCheckout()">取消</button>
+      </div>
+    </div>
+  </div>
+
+<script type="module">
+// ==========================================
+// 1. FIREBASE 設定區（填入你的真實專案設定）
+// ==========================================
+const firebaseConfig = {
+  apiKey: "AIzaSyClmkNnX6RvuspDOzP7VO9wnhkjpCyUkbM",
+  authDomain: "xiaomeng-ecat.firebaseapp.com",
+  databaseURL: "https://xiaomeng-ecat-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "xiaomeng-ecat",
+  storageBucket: "xiaomeng-ecat.firebasestorage.app",
+  messagingSenderId: "707674828921",
+  appId: "1:707674828921:web:dfae326c1236cf9b93a4a8"
+};
+// ==========================================
+// 安全測試版說明（第一階段）
+// 此副本僅供本機檢查，尚未完成資料結構遷移或 Firebase Rules 驗證。
+// 請勿直接部署或分享給玩家；正式資料仍由 users/{uid} 儲存。
+// Spark 免費方案無法部署 Cloud Functions，因此市場／公會資產交易
+// 目前仍不能視為具備伺服器端防竄改保護。
+// ==========================================
+const isFirebaseConfigured = firebaseConfig.apiKey !== "YOUR_API_KEY";
+let db = null, auth = null, fb = null;
+
+// ==========================================
+// 2. 環境設定
+// ==========================================
+const ENVIRONMENTS = {
+  sunny_meadow: {
+    name: "☀️ 晴朗草原", bgColor: "#2d4a3e", particleColor: "#f9e2af", premium: false,
+    afkExpMult: 1.0, afkCoinMult: 1.2,
+    desc: "戰鬥：魅力轉暴擊 | 掛機：金幣產出 +20%",
+    getBonus: (stats) => ({ critRate: stats.charm * 0.005, atkMult: 1.0, defBonus: 0 })
+  },
+  blizzard_peak: {
+    name: "❄️ 暴風雪山峰", bgColor: "#233142", particleColor: "#ffffff", premium: false,
+    afkExpMult: 1.15, afkCoinMult: 1.0,
+    desc: "戰鬥：保暖轉護盾 | 掛機：經驗獲取 +15%",
+    getBonus: (stats) => ({ critRate: 0.05, atkMult: 1.0, defBonus: stats.warmth * 2 })
+  },
+  magic_forest: {
+    name: "🔮 秘法森林", bgColor: "#2a1b3d", particleColor: "#cba6f7", premium: false,
+    afkExpMult: 1.3, afkCoinMult: 1.0,
+    desc: "戰鬥：魔傷 +30% | 掛機：靈氣充沛，經驗獲取 +30%",
+    getBonus: (stats) => ({ critRate: 0.05, atkMult: 1.3, defBonus: 0 })
+  },
+  starlight_palace: {
+    name: "👑 星光神殿 (限定)", bgColor: "#1b1d36", particleColor: "#FFD700", premium: true,
+    afkExpMult: 1.5, afkCoinMult: 1.5,
+    desc: "皇家場景：全屬性共鳴 | 掛機：經驗 +50%、金幣 +50%",
+    getBonus: (stats) => ({ critRate: 0.15, atkMult: 1.2, defBonus: 30 })
+  }
+};
+
+// ==========================================
+// 3. 點陣圖（含星界九尾神貓外觀）
+// ==========================================
+const PALETTE = {
+  '.': null, 'K': '#2B2118', 'C': '#F5E6D3', 'O': '#E67E22',
+  'B': '#4DA6FF', 'G': '#2ECC71', 'P': '#6B3FA0', 'Y': '#FFD700',
+  'R': '#D9381E', 'M': '#1F3A93', 'W': '#FFFFFF', 'S': '#BDC3C7', 'T': '#8B4513', 'V': '#A855F7'
+};
+const SPRITES = {
+  fur: {
+    siamese: [
+      "................","................","....KK....KK....","....KCK..KCK....",
+      "....CCCCCCCC....","...CCKKKKKKCC...","...CKBKKKKBKC...","...CCKKKKKKCC...",
+      "....CCCCCCCC....",".....CCCCCC.....","....CCCCCCCC....","....CCCCCCCC....",
+      "....CCCCCCCC....","....KK....KK....","................","................"
+    ],
+    calico: [
+      "................","................","....OO....KK....","....OCO..KCK....",
+      "....CCOOCCCC....","...CCCOOOKKCC...","...CCGCCCKGCC...","...CCCCCCCCCC...",
+      "....CCCCCCCC....",".....CCOOCC.....","....CCOOCCCC....","....CCCCKKCC....",
+      "....CCCCCCCC....","....CC....OO....","................","................"
+    ],
+    astral_kitsune: [
+      ".....Y....Y.....","......YYYY......","....VV....VV....","....VWY..YWV....",
+      "....WWWWWWWW....","...WWVVVVVVWW...","...WVYWWWWYVW...","...WWVVVVVVWW...",
+      ".YY.WWWWWWWW.YY.",".Y...WWWWWW...Y.",".YY.WWWWWWWW.YY.","..Y.WWWWWWWW..Y.",
+      "....WWWWWWWW....","....VV....VV....","................","................"
+    ],
+    orange_tabby: [
+      "................","................","....OO....OO....","....OCO..OCO....",
+      "....OOOOOOOO....","...OOKKKKKKOO...","...OOGKKKKGOK...","...OOKKKKKKOO...",
+      "....OCCCCCCO....",".....COOOOC.....","....OOCCCCCCO...","....OOCCCCOO....",
+      "....OOCCCCCCO...","....OO....OO....","................","................"
+    ],
+    british_gray: [
+      "................","................","....SS....SS....","....SKS..SKS....",
+      "....SSSSSSSS....","...SSSSSSSSSS...","...SSYSSSSYSS...","...SSSSSSSSSS...",
+      "....SSSSSSSS....",".....SSSSSS.....","....SSSSSSSS....","....SSSSSSSS....",
+      "....SSSSSSSS....","....SS....SS....","................","................"
+    ],
+    tuxedo: [
+      "................","................","....KK....KK....","....KWK..KWK....",
+      "....KKWWWWKK....","...KKWWWWWWKK...","...KGWWWWWWGK...","...KKWWWWWWKK...",
+      "....KWWWWWWK....",".....WWWWWW.....","....WWWWWWWW....","....WWWWKKWW....",
+      "....WKKWWKKW....","....WK....KW....","................","................"
+    ]
+  },
+  hat: {
+    none: [],
+    wizard_hat: [
+      ".......PP.......","......PPPP......",".....PPYPPP.....","....PPPPPPPP....",
+      "..PPPPYYYYPPPP..","................","................","................",
+      "................","................","................","................",
+      "................","................","................","................"
+    ],
+    star_crown: [
+      "................","....Y..YY..Y....","....YYYYYYYY....","....YRYYYYRY....",
+      "....YYYYYYYY....","................","................","................",
+      "................","................","................","................",
+      "................","................","................","................"
+    ]
+  },
+  neck: {
+    none: [],
+    red_scarf: [
+      "................","................","................","................",
+      "................","................","................","................",
+      "................","....RRRRRRRR....",".....RRRRRR.....","......RR........",
+      "......RR........","................","................","................"
+    ],
+    magic_cloak: [
+      "................","................","................","................",
+      "................","................","................","................",
+      "................","...YYYYYYYYYY...","...MMMMMMMMMM...","..MMMMMMMMMMMM..",
+      "..MMMMMMMMMMMM..","................","................","................"
+    ],
+    royal_cape: [
+      "................","................","................","................",
+      "................","................","................","................",
+      "................","...YYYYYYYYYY...","...RRRRRRRRRR...","..RRRRRRRRRRRR..",
+      "..WWWWWWWWWWWW..","................","................","................"
+    ]
+  },
+  weapon: {
+    none: [],
+    fish_wand: [
+      "................","................","................","................",
+      ".............BB.","............BBBB",".............BB.",".............TT.",
+      ".............TT.",".............TT.",".............TT.",".............TT.",
+      "................","................","................","................"
+    ],
+    cheese_dagger: [
+      "................","................","................","................",
+      "................",".............Y..","............YYY.","............YYY.",
+      ".............S..",".............T..",".............T..","................",
+      "................","................","................","................"
+    ],
+    astral_staff: [
+      "................","................","............Y.Y.",".............B..","............Y.Y.",
+      ".............P..",".............P..",".............P..",".............P..",".............P..",".............P..",".............P..",
+      "................","................","................","................"
+    ]
+  }
+};
+
+const SLOT_NAMES = { hat: "🎩 頭飾", neck: "🧣 頸飾", weapon: "⚔️ 武器", jewelry: "💍 珠寶", lipstick: "💄 唇妝", eyeshadow: "🎨 眼妝", lashes: "🪶 睫毛", puff: "🧽 粉撲", nails: "💅 美甲" };
+const BASE_STATS = { maxHp: 100, charm: 10, magic: 5, warmth: 10 };
+const EQUIPMENT_DATA = {
+  fur: {
+    siamese:        { name: "暹羅貓", charm: 5, magic: 3 },
+    calico:         { name: "三花貓", maxHp: 20, charm: 3 },
+    astral_kitsune: { name: "🌌 星界九尾神貓", maxHp: 60, charm: 30, magic: 35, warmth: 25, rebirthOnly: true },
+    orange_tabby:   { name: "🐱 橘色虎斑貓", maxHp: 15, warmth: 12 },
+    british_gray:   { name: "🐈 英短藍貓", maxHp: 25, charm: 5 },
+    tuxedo:         { name: "🐾 黑白奶牛貓", magic: 8, charm: 6 }
+  },
+  hat: {
+    wizard_hat: { slot: "hat", name: "巫師帽", source: "shop", currency: "coins", price: 150, magic: 15, charm: 5 },
+    star_crown: { slot: "hat", name: "👑 星辰皇冠", source: "bundle", currency: "bundle_only", price: 0, maxHp: 30, charm: 20, magic: 20, warmth: 15 }
+  },
+  neck: {
+    red_scarf:   { slot: "neck", name: "紅圍巾", source: "shop", currency: "coins", price: 120, warmth: 20, maxHp: 15 },
+    magic_cloak: { slot: "neck", name: "魔法斗篷", source: "shop", currency: "coins", price: 280, magic: 20, warmth: 15 },
+    royal_cape:  { slot: "neck", name: "💎 皇家貂皮披風", source: "shop", currency: "gems", price: 180, maxHp: 40, charm: 25, warmth: 25 }
+  },
+  weapon: {
+    fish_wand:     { slot: "weapon", name: "🐟 鹹魚法杖", source: "shop", currency: "coins", price: 180, magic: 18, charm: 8 },
+    cheese_dagger: { slot: "weapon", name: "🧀 起司短劍", source: "dungeon", currency: "drop_only", price: 0, magic: 22, maxHp: 25, warmth: 10 },
+    astral_staff:  { slot: "weapon", name: "🌟 星界魔導杖", source: "dungeon", currency: "drop_only", price: 0, magic: 45, charm: 20, maxHp: 30 }
+  },
+  jewelry: {
+    bell_ring:     { slot: "jewelry", name: "🔔 金鈴鐺戒指", source: "shop", currency: "coins", price: 160, charm: 18, warmth: 10 },
+    frost_sapphire:{ slot: "jewelry", name: "❄️ 永凍藍寶石", source: "dungeon", currency: "drop_only", price: 0, warmth: 35, magic: 20, maxHp: 25 },
+    heart_ruby:    { slot: "jewelry", name: "❤️ 烈焰紅寶石", source: "shop", currency: "gems", price: 150, maxHp: 50, magic: 25, charm: 15 }
+  },
+  // 美妝時裝：四個部位可同時穿戴，屬性以「略為增幅」為原則；限時道具，自首次穿戴起算 7 天
+  lipstick: {
+    lipstick: { slot: "lipstick", name: "💄 經典紅唇口紅", source: "shop", currency: "coins", price: 160, charm: 8, magic: 4, makeup: true, durationDays: 7 }
+  },
+  eyeshadow: {
+    eyeshadow: { slot: "eyeshadow", name: "🎨 銀河漸層眼影", source: "shop", currency: "coins", price: 180, charm: 6, magic: 5, makeup: true, durationDays: 7 }
+  },
+  lashes: {
+    lashes: { slot: "lashes", name: "🪶 翹睫假睫毛", source: "shop", currency: "coins", price: 200, charm: 10, warmth: 4, makeup: true, durationDays: 7 }
+  },
+  puff: {
+    puff: { slot: "puff", name: "🧽 柔絨蜜粉撲", source: "shop", currency: "coins", price: 150, maxHp: 15, warmth: 8, makeup: true, durationDays: 7 }
+  },
+  // 美甲：同一部位共 10 款造型，同時僅能穿戴一款；限時道具，自首次穿戴起算 7 天；art 為對應美甲圖
+  nails: {
+    nails_sakura:     { slot: "nails", name: "🌸 櫻花粉漸層美甲", source: "shop", currency: "coins", price: 120, charm: 10, magic: 3, makeup: true, durationDays: 7, art: "https://gips0.baidu.com/it/u=590805319,3078014885&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5&w=1024&h=1024" },
+    nails_galaxy:     { slot: "nails", name: "🌌 星空銀河美甲", source: "shop", currency: "coins", price: 200, magic: 12, charm: 4, makeup: true, durationDays: 7, art: "https://gips0.baidu.com/it/u=666176496,490222999&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5&w=1024&h=1024" },
+    nails_paw:        { slot: "nails", name: "🐾 貓爪印花美甲", source: "shop", currency: "coins", price: 150, charm: 8, warmth: 6, makeup: true, durationDays: 7, art: "https://gips3.baidu.com/it/u=2552248167,291537559&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5&w=1024&h=1024" },
+    nails_french:     { slot: "nails", name: "🤍 奶油白法式美甲", source: "shop", currency: "coins", price: 130, charm: 6, maxHp: 12, makeup: true, durationDays: 7, art: "https://gips0.baidu.com/it/u=3652214449,1085071099&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5&w=1024&h=1024" },
+    nails_strawberry: { slot: "nails", name: "🍓 草莓甜心美甲", source: "shop", currency: "coins", price: 160, charm: 9, maxHp: 8, makeup: true, durationDays: 7, art: "https://gips0.baidu.com/it/u=3677428206,3096290159&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5&w=1024&h=1024" },
+    nails_mint:       { slot: "nails", name: "🌿 薄荷清涼美甲", source: "shop", currency: "coins", price: 140, warmth: 10, maxHp: 8, makeup: true, durationDays: 7, art: "https://gips1.baidu.com/it/u=1199693766,1861259385&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5&w=1024&h=1024" },
+    nails_candy:      { slot: "nails", name: "🍬 彩虹糖果美甲", source: "shop", currency: "coins", price: 190, charm: 12, warmth: 4, makeup: true, durationDays: 7, art: "https://gips1.baidu.com/it/u=2916345380,1233448907&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5&w=1024&h=1024" },
+    nails_rosegold:   { slot: "nails", name: "✨ 玫瑰金閃片美甲", source: "shop", currency: "coins", price: 220, charm: 14, magic: 4, makeup: true, durationDays: 7, art: "https://gips0.baidu.com/it/u=4154552789,741615459&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5&w=1024&h=1024" },
+    nails_ocean:      { slot: "nails", name: "🌊 深海藍珠光美甲", source: "shop", currency: "coins", price: 240, magic: 14, warmth: 6, makeup: true, durationDays: 7, art: "https://gips1.baidu.com/it/u=394751058,3616259255&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5&w=1024&h=1024" },
+    nails_blackgold:  { slot: "nails", name: "🖤 黑金酷感美甲", source: "shop", currency: "coins", price: 300, magic: 16, charm: 6, makeup: true, durationDays: 7, art: "https://gips1.baidu.com/it/u=3509575469,2757494281&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5&w=1024&h=1024" }
+  }
+};
+// ── 美妝時裝限時機制 ──
+// 四件美妝為限時道具：自「首次穿戴」起算 7 天（MAKEUP_DURATION_MS），
+// 到期後屬性加成與美妝套裝效果自動失效，可花費原價續期重新生效。
+const MAKEUP_SLOTS = ["lipstick", "eyeshadow", "lashes", "puff", "nails"];
+const MAKEUP_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
+function isMakeupSlot(slot) { return MAKEUP_SLOTS.includes(slot); }
+// 未激活（expiresAt 為空）代表尚未開始計時；非美妝裝備一律視為有效
+function isMakeupActive(inst, now) {
+  if (!inst || !isMakeupSlot(inst.slot)) return true;
+  const t = (now === undefined) ? Date.now() : now;
+  return !!inst.expiresAt && inst.expiresAt > t;
+}
+function makeupRemainMs(inst, now) {
+  if (!inst || !inst.expiresAt) return 0;
+  const t = (now === undefined) ? Date.now() : now;
+  return Math.max(0, inst.expiresAt - t);
+}
+function formatMakeupRemain(ms) {
+  if (ms <= 0) return "已過期";
+  const totalMin = Math.floor(ms / 60000);
+  const d = Math.floor(totalMin / 1440);
+  const h = Math.floor((totalMin % 1440) / 60);
+  const m = totalMin % 60;
+  if (d > 0) return `${d} 天 ${h} 小時`;
+  if (h > 0) return `${h} 小時 ${m} 分`;
+  return `${m} 分鐘`;
+}
+// 取出「實際生效」的外觀：已過期的美妝槽位不顯示圖標
+function getEffectiveAppearance(userObj) {
+  const app = { ...((userObj && userObj.appearance) || {}) };
+  const now = Date.now();
+  MAKEUP_SLOTS.forEach(slot => {
+    const uid = userObj && userObj.equippedUid ? userObj.equippedUid[slot] : null;
+    const inst = uid ? (userObj.bag || {})[uid] : null;
+    if (!inst || !isMakeupActive(inst, now)) app[slot] = "none";
+  });
+  return app;
+}
+const RARE_AFFIXES = [
+  { id: "arcane_surge", name: "✨ 星界共鳴", bonus: { magic: 15 }, desc: "魔力 +15" },
+  { id: "warm_heart",   name: "🔥 熾熱之心", bonus: { warmth: 15, maxHp: 20 }, desc: "保暖 +15, 體力 +20" },
+  { id: "idol_aura",    name: "💖 偶像光環", bonus: { charm: 18 }, desc: "魅力 +18" },
+  { id: "titan_blessing", name: "🛡️ 泰坦祝福", bonus: { maxHp: 45 }, desc: "體力上限 +45" },
+  { id: "dragon_slayer", name: "🐉 屠龍之力", bonus: { magic: 22, maxHp: 30 }, desc: "魔力 +22, 體力 +30" }
+];
+const DUNGEONS = [
+  {
+    id: "rat_cellar", name: "🐭 迷霧鼠王地窖", recPower: 180, envKey: "sunny_meadow",
+    boss: { name: "巨型起司鼠王", maxHp: 220, magic: 18, charm: 10, warmth: 10 },
+    rewardCoins: 100, rewardExp: 80, dropDesc: "機率掉落武器【🧀 起司短劍】",
+    drops: [{ chance: 0.45, slot: "weapon", baseId: "cheese_dagger", affixChance: 0.3 }]
+  },
+  {
+    id: "frost_altar", name: "❄️ 霜狼冰原祭壇", recPower: 300, envKey: "blizzard_peak",
+    boss: { name: "極地冰霜巨狼", maxHp: 380, magic: 32, charm: 15, warmth: 40 },
+    rewardCoins: 220, rewardExp: 180, dropDesc: "機率掉落珠寶【❄️ 永凍藍寶石】",
+    drops: [{ chance: 0.40, slot: "jewelry", baseId: "frost_sapphire", affixChance: 0.5 }]
+  },
+  {
+    id: "void_dragon", name: "🐉 虛空魔龍深淵", recPower: 460, envKey: "magic_forest",
+    boss: { name: "深淵星界魔龍", maxHp: 620, magic: 55, charm: 25, warmth: 30 },
+    rewardCoins: 450, rewardExp: 400, dropDesc: "機率掉落傳說武器【🌟 星界魔導杖】與稀有限定詞綴！",
+    drops: [
+      { chance: 0.35, slot: "weapon", baseId: "astral_staff", affixChance: 0.85 },
+      { chance: 0.25, slot: "jewelry", baseId: "frost_sapphire", affixChance: 0.85 }
+    ]
+  }
+];
+const IAP_PRODUCTS = [
+  { id: "gems_small",  name: "💎 一把貓薄荷鑽石 (100 鑽)", priceTWD: 30,  desc: "適合購買入門鑽石飾品與珠寶", gems: 100 },
+  { id: "gems_medium", name: "💎 一罐貓薄荷鑽石 (550 鑽)", priceTWD: 150, desc: "加贈 50 鑽！高 CP 值首選", gems: 550 },
+  {
+    id: "royal_bundle", name: "👑 皇家星辰限定禮包 (直購特惠)", priceTWD: 90,
+    desc: "內含：200 鑽石 + 【星辰皇冠】 + 限定場景【星光神殿】",
+    gems: 200, unlockHat: "star_crown", unlockEnv: "starlight_palace"
+  }
+];
+const SET_BONUSES = [
+  { id: "arcane_wizard", name: "大魔導師套裝", requires: { hat: "wizard_hat", neck: "magic_cloak" }, bonus: { magic: 25, charm: 10 }, desc: "魔力 +25、魅力 +10（戰鬥施放高階火球術）" },
+  { id: "winter_cozy", name: "暖冬萌貓套裝", requires: { fur: "siamese", neck: "red_scarf" }, bonus: { warmth: 15, maxHp: 30 }, desc: "保暖 +15、體力上限 +30（戰鬥每回合自動回血）" },
+  { id: "astral_archmage", name: "星界大賢者套裝", requires: { weapon: "astral_staff", jewelry: "frost_sapphire" }, bonus: { magic: 40, warmth: 25, maxHp: 40 }, desc: "魔力 +40、保暖 +25（戰鬥施放毀滅星隕術）" },
+  { id: "supreme_royalty", name: "星辰皇室套裝", requires: { hat: "star_crown", neck: "royal_cape" }, bonus: { maxHp: 50, charm: 30, magic: 30, warmth: 20 }, desc: "全屬性大幅提升！戰鬥每回合造成額外星光真實傷害" },
+  { id: "glam_makeup", name: "美妝時裝套裝", requires: { lipstick: "lipstick", eyeshadow: "eyeshadow", lashes: "lashes", puff: "puff" }, bonus: { charm: 15, magic: 10, warmth: 6 }, desc: "魅力 +15、魔力 +10、保暖 +6（四件全妝登場，魅力四射）" }
+];
+const DAILY_QUEST_DEFS = [
+  { id: "q_pet",     title: "溫柔的鏟屎官（撫摸貓咪 3 次）", target: 3, rewardCoins: 100, rewardGems: 10 },
+  { id: "q_upgrade", title: "精益求精（進行 1 次裝備強化）", target: 1, rewardCoins: 150, rewardGems: 15 },
+  { id: "q_dungeon", title: "勇敢的探險家（通關 1 次副本）", target: 1, rewardCoins: 200, rewardGems: 25 }
+];
+
+// ==========================================
+// 3-B. 寵物稀有度與種族
+// ==========================================
+// 寵物改為「母體屬性百分比」加成：每隻 +1.5%，再乘稀有度係數（12 隻全普通 = +18%）
+const PET_BONUS_PER_PET = 0.015;
+const PET_RARITIES = {
+  common:    { name: "普通", color: "#a6adc8", mult: 1.0 },
+  rare:      { name: "稀有", color: "#89b4fa", mult: 1.25 },
+  epic:      { name: "史詩", color: "#cba6f7", mult: 1.55 },
+  legendary: { name: "傳說", color: "#f9e2af", mult: 1.9 }
+};
+const PET_SPECIES = [
+  { id: "p_bird",    name: "🐦 雲雀",       base: { charm: 6, maxHp: 8 } },
+  { id: "p_turtle",  name: "🐢 陸龜",       base: { maxHp: 20, warmth: 6 } },
+  { id: "p_slime",   name: "🟢 果凍史萊姆", base: { magic: 10, maxHp: 6 } },
+  { id: "p_fox",     name: "🦊 赤狐",       base: { charm: 12, magic: 8 } },
+  { id: "p_dragon",  name: "🐲 迷你龍",     base: { magic: 18, maxHp: 15, charm: 6 } },
+  { id: "p_phoenix", name: "🔥 焰羽鳳凰",   base: { magic: 20, warmth: 18, charm: 10 } }
+];
+const EGG_RECIPES = {
+  normal:  { name: "🥚 普通寵物蛋", cost: 300, currency: "coins", duration: 30, weights: { common: 60, rare: 30, epic: 9, legendary: 1 } },
+  premium: { name: "🌟 高級寵物蛋", cost: 30,  currency: "gems",  duration: 10, weights: { common: 10, rare: 35, epic: 40, legendary: 15 } },
+  breed:   { name: "💞 繁殖寵物蛋", cost: 500, currency: "coins", duration: 45, weights: { common: 20, rare: 40, epic: 32, legendary: 8 } }
+};
+// 繁殖冷卻：同一隻寵物 6 小時內不可再次作為親代
+const BREED_COOLDOWN_MS = 6 * 60 * 60 * 1000;
+
+// ==========================================
+// 3-C. 成就與稱號定義
+// ==========================================
+const ACHIEVEMENTS = [
+  { id: "ach_lv5",        name: "初出茅廬的貓奴", desc: "將貓咪培育至 Lv.5",            check: (d) => (d.level || 1) >= 5,                       rewardCoins: 300,  rewardGems: 20,  title: "t_novice" },
+  { id: "ach_lv10",       name: "勤奮的鏟屎官",   desc: "將貓咪培育至 Lv.10",           check: (d) => (d.level || 1) >= 10,                      rewardCoins: 600,  rewardGems: 40,  title: "t_diligent" },
+  { id: "ach_rebirth1",   name: "血脈初醒",       desc: "完成 1 次血脈轉生",            check: (d) => (d.rebirth || 0) >= 1,                     rewardCoins: 800,  rewardGems: 50,  title: "t_astral" },
+  { id: "ach_rebirth3",   name: "九尾傳承",       desc: "完成 3 次血脈轉生",            check: (d) => (d.rebirth || 0) >= 3,                     rewardCoins: 1500, rewardGems: 120, title: "t_kitsune_king" },
+  { id: "ach_win10",      name: "常勝將軍",       desc: "累計取得 10 場勝場",           check: (d) => (d.wins || 0) >= 10,                       rewardCoins: 500,  rewardGems: 30,  title: "t_champion" },
+  { id: "ach_rich",       name: "貓界土豪",       desc: "持有金幣達到 5000",            check: (d) => (d.coins || 0) >= 5000,                    rewardCoins: 0,    rewardGems: 100, title: "t_tycoon" },
+  { id: "ach_collector",  name: "裝備收藏家",     desc: "裝備庫收藏 10 件裝備",         check: (d) => Object.keys(d.bag || {}).length >= 10,     rewardCoins: 600,  rewardGems: 40,  title: "t_collector" },
+  { id: "ach_hatch1",     name: "生命奇蹟",       desc: "首次孵化出一隻寵物",           check: (d) => (d.pets || []).length >= 1,                rewardCoins: 400,  rewardGems: 25,  title: "t_breeder" },
+  { id: "ach_hatch5",     name: "寵物大師",       desc: "累計孵化 5 隻寵物",            check: (d) => (d.pets || []).length >= 5,                rewardCoins: 900,  rewardGems: 60,  title: "t_petmaster" },
+  { id: "ach_guild",      name: "公會一員",       desc: "加入任意一個公會",             check: (d) => !!d.guildId,                               rewardCoins: 500,  rewardGems: 30,  title: "t_guildmate" },
+  { id: "ach_guild_big",  name: "公會棟樑",       desc: "累計貢獻 1000 點公會貢獻",     check: (d) => (d.guildContribution || 0) >= 1000,        rewardCoins: 1000, rewardGems: 80,  title: "t_pillar" },
+  { id: "ach_dungeon3",   name: "副本征服者",     desc: "累計通過 3 次副本",            check: (d) => (d.dungeonWins || 0) >= 3,                 rewardCoins: 700,  rewardGems: 45,  title: "t_conqueror" }
+];
+const TITLES = {
+  t_novice:       { name: "🐾 初出茅廬",     bonus: { charm: 5 } },
+  t_diligent:     { name: "🧹 勤奮鏟屎官",   bonus: { maxHp: 20 } },
+  t_astral:       { name: "🌌 血脈覺醒者",   bonus: { magic: 15 } },
+  t_kitsune_king: { name: "👑 九尾之王",     pct: 0.08 },
+  t_champion:     { name: "⚔️ 常勝將軍",     bonus: { charm: 15 } },
+  t_tycoon:       { name: "💰 貓界土豪",     bonus: { charm: 10, warmth: 10 } },
+  t_collector:    { name: "🎒 收藏家",       bonus: { maxHp: 25 } },
+  t_breeder:      { name: "🥚 生命培育者",   bonus: { warmth: 15 } },
+  t_petmaster:    { name: "🐣 寵物大師",     bonus: { charm: 18, magic: 12 } },
+  t_guildmate:    { name: "🤝 公會成員",     bonus: { maxHp: 15 } },
+  t_pillar:       { name: "🏛️ 公會棟樑",     bonus: { maxHp: 30, charm: 15 } },
+  t_conqueror:    { name: "🐉 副本征服者",   bonus: { magic: 20, maxHp: 20 } }
+};
+function titleEffectText(titleId) {
+  const t = TITLES[titleId];
+  if (!t) return "";
+  if (t.pct) return `全屬性 +${Math.round(t.pct * 100)}%`;
+  if (t.bonus) {
+    const NAMES = { maxHp: "體力", charm: "魅力", magic: "魔力", warmth: "溫暖" };
+    return Object.entries(t.bonus).map(([k, v]) => `${NAMES[k] || k} +${v}`).join("、");
+  }
+  return "";
+}
+const GUILD_LEVEL_PER_EXP = 500;          // 第 N 級的需求 = 500 × N（遞增曲線）
+const GUILD_BONUS_PER_LEVEL = 0.02;       // 每級 +2% 全屬性
+const GUILD_MAX_LEVEL = 20;               // 公會等級上限
+const GUILD_DONATE_PER_DAY = 5;           // 每人每日捐獻次數上限
+function getGuildExpToNext(level) { return GUILD_LEVEL_PER_EXP * level; }
+function getGuildLevel(exp) {
+  let lv = 1, remain = exp || 0;
+  while (lv < GUILD_MAX_LEVEL && remain >= getGuildExpToNext(lv)) { remain -= getGuildExpToNext(lv); lv++; }
+  return lv;
+}
+function getGuildExpState(exp) {
+  let lv = 1, remain = exp || 0;
+  while (lv < GUILD_MAX_LEVEL && remain >= getGuildExpToNext(lv)) { remain -= getGuildExpToNext(lv); lv++; }
+  const need = lv >= GUILD_MAX_LEVEL ? 0 : getGuildExpToNext(lv);
+  return { level: lv, curExp: remain, needExp: need };
+}
+
+// ==========================================
+// 3-D. 公會資料（含預設示範公會）
+// ==========================================
+let guilds = {
+  "guild_demo_1": {
+    id: "guild_demo_1", name: "貓薄荷騎士團", level: 3, exp: 1600, isPlayerGuild: false,
+    notice: "歡迎新成員！每日捐獻讓公會更快升級～",
+    members: [
+      { uid: "bot_01", name: "大魔導喵", role: "會長", contribution: 620 },
+      { uid: "bot_02", name: "九尾星神喵", role: "副會長", contribution: 480 }
+    ]
+  },
+  "guild_demo_2": {
+    id: "guild_demo_2", name: "深夜罐罐同盟", level: 2, exp: 600, isPlayerGuild: false,
+    notice: "佛系公會，開心養貓最重要。",
+    members: [
+      { uid: "bot_03", name: "布偶睡神", role: "會長", contribution: 210 }
+    ]
+  }
+};
+
+// ==========================================
+// 3-E. 通用數值工具
+// ==========================================
+function getInstanceStats(inst) {
+  if (!inst) return {};
+  const base = EQUIPMENT_DATA[inst.slot]?.[inst.baseId] || {};
+  const lv = inst.level || 0;
+  const res = {
+    maxHp: (base.maxHp || 0) + lv * 8,
+    charm: (base.charm || 0) + lv * 3,
+    magic: (base.magic || 0) + lv * 4,
+    warmth: (base.warmth || 0) + lv * 3
+  };
+  if (inst.affix) {
+    Object.entries(inst.affix.bonus).forEach(([k, v]) => res[k] = (res[k] || 0) + v);
+  }
+  if (inst.socketedGem) {
+    const gemStats = getInstanceStats(inst.socketedGem);
+    res.maxHp += gemStats.maxHp || 0;
+    res.charm += gemStats.charm || 0;
+    res.magic += gemStats.magic || 0;
+    res.warmth += gemStats.warmth || 0;
+  }
+  return res;
+}
+function getInstanceDisplayName(inst) {
+  const base = EQUIPMENT_DATA[inst.slot]?.[inst.baseId];
+  if (!base) return "未知裝備";
+  const lvStr = (inst.level || 0) > 0 ? `+${inst.level} ` : "";
+  const affixStr = inst.affix ? `[${inst.affix.name}] ` : "";
+  const socketStr = inst.socketedGem ? ` (鑲嵌:${EQUIPMENT_DATA.jewelry[inst.socketedGem.baseId]?.name || "寶石"})` : "";
+  return `${affixStr}${lvStr}${base.name}${socketStr}`;
+}
+
+// ==========================================
+// 3-F. 貓咪屬性總計算（轉生＋套裝＋公會＋寵物＋稱號）
+// ==========================================
+function calculateCatStats(userObj) {
+  const lv = userObj.level || 1;
+  const rebirth = userObj.rebirth || 0;
+  const total = {
+    maxHp: BASE_STATS.maxHp + (lv - 1) * 15,
+    charm: BASE_STATS.charm + (lv - 1) * 3,
+    magic: BASE_STATS.magic + (lv - 1) * 4,
+    warmth: BASE_STATS.warmth + (lv - 1) * 3
+  };
+  const furData = EQUIPMENT_DATA.fur[userObj.appearance?.fur];
+  if (furData) {
+    total.maxHp += furData.maxHp || 0;
+    total.charm += furData.charm || 0;
+    total.magic += furData.magic || 0;
+    total.warmth += furData.warmth || 0;
+  }
+  const equippedBaseIds = { fur: userObj.appearance?.fur, hat: "none", neck: "none", weapon: "none", jewelry: "none", lipstick: "none", eyeshadow: "none", lashes: "none", puff: "none", nails: "none" };
+  ["hat", "neck", "weapon", "jewelry", "lipstick", "eyeshadow", "lashes", "puff", "nails"].forEach(slot => {
+    const instUid = userObj.equippedUid?.[slot];
+    const inst = instUid ? userObj.bag?.[instUid] : null;
+    // 美妝時裝已過期時，不計屬性、也不參與美妝套裝判定
+    if (inst && isMakeupActive(inst)) {
+      equippedBaseIds[slot] = inst.baseId;
+      const iStats = getInstanceStats(inst);
+      total.maxHp += iStats.maxHp || 0;
+      total.charm += iStats.charm || 0;
+      total.magic += iStats.magic || 0;
+      total.warmth += iStats.warmth || 0;
+    }
+  });
+  const activeSets = [];
+  SET_BONUSES.forEach(set => {
+    if (Object.entries(set.requires).every(([slot, id]) => equippedBaseIds[slot] === id)) {
+      activeSets.push(set);
+      Object.entries(set.bonus).forEach(([k, v]) => total[k] += v);
+    }
+  });
+
+  // 母體屬性（等級＋毛色＋裝備＋套裝），寵物與百分比稱號皆以此為基數
+  const own = { maxHp: total.maxHp, charm: total.charm, magic: total.magic, warmth: total.warmth };
+
+  // 固定值稱號加成併入母體；百分比稱號另計
+  const titleDef = TITLES[userObj.activeTitle];
+  let titlePct = 0;
+  if (titleDef) {
+    if (titleDef.bonus) Object.entries(titleDef.bonus).forEach(([k, v]) => own[k] = (own[k] || 0) + v);
+    if (titleDef.pct) titlePct = titleDef.pct;
+  }
+
+  // 寵物加成為母體屬性百分比：每隻 +1.5% × 稀有度係數（上限 12 隻）
+  let petPct = 0;
+  (userObj.pets || []).forEach(p => {
+    if (!p) return;
+    petPct += petBonusPct(p);
+  });
+
+  // 轉生倍率（每轉 +25%）與公會倍率（每級 +2%，上限 Lv.20）相乘
+  const mult = 1 + rebirth * 0.25;
+  const g = userObj.guildId ? guilds[userObj.guildId] : null;
+  const gMult = g ? 1 + Math.min(g.level || 1, GUILD_MAX_LEVEL) * GUILD_BONUS_PER_LEVEL : 1;
+  const outerMult = mult * gMult;
+
+  // 寵物與百分比稱號置於乘區之外，以母體屬性為基數相加
+  const outerPct = petPct + titlePct;
+  ["maxHp", "charm", "magic", "warmth"].forEach(k => {
+    total[k] = Math.floor(own[k] * outerMult + own[k] * outerPct);
+  });
+
+  total.totalPower = total.maxHp + total.charm + total.magic + total.warmth;
+  return { stats: total, activeSets, equippedBaseIds, petPct, titlePct, own };
+}
+
+// ==========================================
+// 4. 狀態變數、掛機與血脈轉生
+// ==========================================
+let myUid = "local_player";
+let firebaseDataLoaded = false;
+let currentRoomUid = "local_player";
+let isBattling = false;
+let selectedIAP = null;
+let currentSocketTargetUid = null;
+
+function getTodayStr() {
+  const now = new Date();
+  const taiwanDate = new Date(
+    now.getTime() + 8 * 60 * 60 * 1000
+  );
+
+  return taiwanDate.toISOString().split("T")[0];
+}
+// 升級所需經驗值：Lv.1 為 100，每升一級增加 60。
+function getMaxExpForLevel(lv) { return 100 + (Math.max(1, Number(lv) || 1) - 1) * 60; }
+
+let myData = {
+  name: "冒險小貓_" + Math.floor(Math.random() * 900 + 100),
+  level: 1, exp: 0, rebirth: 0,
+  lastAfkTime: Date.now(), afkExp: 0, afkCoins: 0,
+  coins: 1200, gems: 60, score: 100, wins: 0,
+  energy: 100, lastEnergyTime: Date.now(),
+  daily: { date: getTodayStr(), progress: { q_pet: 0, q_upgrade: 0, q_dungeon: 0 }, claimed: {} },
+  environment: "sunny_meadow",
+  appearance: { fur: "orange_tabby", hat: "none", neck: "none", weapon: "none", jewelry: "none", lipstick: "none", eyeshadow: "none", lashes: "none", puff: "none", nails: "none" },
+  equippedUid: { hat: null, neck: null, weapon: null, jewelry: null, lipstick: null, eyeshadow: null, lashes: null, puff: null, nails: null },
+  bag: {
+    "init_scarf": { uid: "init_scarf", slot: "neck", baseId: "red_scarf", level: 1, affix: null, socketedGem: null },
+    "init_wand":  { uid: "init_wand",  slot: "weapon", baseId: "fish_wand", level: 0, affix: null, socketedGem: null },
+    "init_ring":  { uid: "init_ring",  slot: "jewelry", baseId: "bell_ring", level: 0, affix: null, socketedGem: null }
+  },
+  unlockedEnv: { sunny_meadow: true, blizzard_peak: true, magic_forest: true },
+  pendingEarnings: { coins: 0, gems: 0 },
+  // ===== 新增系統資料 =====
+  guildId: null, guildContribution: 0, guildDonated: 0, guildDonateDate: "", guildDonateCount: 0,
+  pets: [], eggs: [], petSeq: 0,
+  achievements: { unlocked: {}, claimed: {} },
+  activeTitle: null,
+  dungeonWins: 0,
+  guestbook: [{ fromName: "系統小幫手", text: "歡迎來到完全版電子貓！新增公會、寵物孵蛋與成就稱號三大系統，快去體驗！", giftCoins: 0 }]
+};
+let marketListings = {
+  "demo_mkt_1": {
+    sellerUid: "bot_01", sellerName: "大魔導喵", price: 280, currency: "coins",
+    item: { uid: "mkt_hat_1", slot: "hat", baseId: "wizard_hat", level: 3, affix: RARE_AFFIXES[0], socketedGem: null }
+  }
+};
+let mockPlayers = {
+  "bot_01": {
+    name: "大魔導喵", level: 6, rebirth: 0, coins: 1200, score: 850, wins: 12, environment: "magic_forest",
+    appearance: { fur: "siamese", hat: "wizard_hat", neck: "magic_cloak", weapon: "fish_wand", jewelry: "bell_ring" },
+    equippedUid: { hat: "b1_h", neck: "b1_n", weapon: "b1_w", jewelry: "b1_j" },
+    bag: {
+      "b1_h": { slot: "hat", baseId: "wizard_hat", level: 3, affix: RARE_AFFIXES[0] },
+      "b1_n": { slot: "neck", baseId: "magic_cloak", level: 2, affix: null },
+      "b1_w": { slot: "weapon", baseId: "fish_wand", level: 2, affix: null },
+      "b1_j": { slot: "jewelry", baseId: "bell_ring", level: 1, affix: null }
+    },
+    guestbook: []
+  },
+  "bot_02": {
+    name: "九尾星神喵", level: 8, rebirth: 1, coins: 3500, score: 2200, wins: 35, environment: "starlight_palace",
+    appearance: { fur: "astral_kitsune", hat: "star_crown", neck: "royal_cape", weapon: "astral_staff", jewelry: "heart_ruby" },
+    equippedUid: { hat: "b2_h", neck: "b2_n", weapon: "b2_w", jewelry: "b2_j" },
+    bag: {
+      "b2_h": { slot: "hat", baseId: "star_crown", level: 5, affix: RARE_AFFIXES[3] },
+      "b2_n": { slot: "neck", baseId: "royal_cape", level: 5, affix: RARE_AFFIXES[2] },
+      "b2_w": { slot: "weapon", baseId: "astral_staff", level: 5, affix: RARE_AFFIXES[4] },
+      "b2_j": { slot: "jewelry", baseId: "heart_ruby", level: 4, affix: RARE_AFFIXES[0] }
+    },
+    guestbook: []
+  },
+  "bot_03": {
+    name: "布偶睡神", level: 5, rebirth: 0, coins: 900, score: 700, wins: 6, environment: "blizzard_peak",
+    appearance: { fur: "calico", hat: "none", neck: "red_scarf", weapon: "cheese_dagger", jewelry: "bell_ring" },
+    equippedUid: { hat: null, neck: "b3_n", weapon: "b3_w", jewelry: "b3_j" },
+    bag: {
+      "b3_n": { slot: "neck", baseId: "red_scarf", level: 3, affix: RARE_AFFIXES[1] },
+      "b3_w": { slot: "weapon", baseId: "cheese_dagger", level: 2, affix: null },
+      "b3_j": { slot: "jewelry", baseId: "bell_ring", level: 2, affix: null }
+    },
+    guestbook: []
+  }
+};
+
+function gainExp(amount) {
+  myData.level = myData.level || 1;
+  // 所有玩家獲得的經驗值降低 60%，實際發放原數值的 40%。
+  const reducedAmount = Math.floor((Number(amount) || 0) * 0.4);
+  myData.exp = (myData.exp || 0) + reducedAmount;
+  let leveledUp = false;
+  while (myData.exp >= getMaxExpForLevel(myData.level)) {
+    myData.exp -= getMaxExpForLevel(myData.level);
+    myData.level += 1;
+    leveledUp = true;
+  }
+  // 升級只更新等級與屬性，不再跳出打斷操作的彈窗。
+}
+function updateAfkProgress() {
+  const now = Date.now();
+  const last = myData.lastAfkTime || now;
+  const elapsedSec = Math.min(28800, Math.floor((now - last) / 1000));
+  if (elapsedSec >= 5) {
+    const env = ENVIRONMENTS[myData.environment || "sunny_meadow"];
+    const lvBonus = 1 + ((myData.level || 1) - 1) * 0.1 + (myData.rebirth || 0) * 0.3;
+    const expPerSec = (12 / 60) * env.afkExpMult * lvBonus;
+    const coinPerSec = (10 / 60) * env.afkCoinMult * lvBonus;
+    myData.afkExp = Math.floor((myData.afkExp || 0) + elapsedSec * expPerSec);
+    myData.afkCoins = Math.floor((myData.afkCoins || 0) + elapsedSec * coinPerSec);
+    myData.lastAfkTime = now;
+  }
+}
+window.claimAfkRewards = () => {
+  updateAfkProgress();
+  const expGain = myData.afkExp || 0;
+  const coinGain = myData.afkCoins || 0;
+  if (expGain === 0 && coinGain === 0) return alert("掛機時間還太短，再等幾秒鐘吧！");
+  myData.afkExp = 0;
+  myData.afkCoins = 0;
+  myData.coins += coinGain;
+  gainExp(expGain);
+  syncToFirebase();
+  refreshUI();
+};
+window.performRebirth = () => {
+  if ((myData.level || 1) < 10) return alert("需要達到 Lv.10 才能進行血脈轉生！");
+  myData.rebirth = (myData.rebirth || 0) + 1;
+  myData.level = 1;
+  myData.exp = 0;
+  myData.appearance.fur = "astral_kitsune";
+  alert(`🌌 血脈轉生成功！晉升為【${myData.rebirth} 轉神獸】！\n全屬性永久 +25%，並解鎖【🌌 星界九尾神貓】外觀！`);
+  syncToFirebase();
+  refreshUI();
+};
+function checkDailyResetAndEnergy() {
+  const today = getTodayStr();
+
+  // 每日任務重置
+  if (!myData.daily || myData.daily.date !== today) {
+    myData.daily = {
+      date: today,
+      progress: {},
+      claimed: {}
+    };
+
+    // 自動初始化所有每日任務
+    DAILY_QUEST_DEFS.forEach(q => {
+      myData.daily.progress[q.id] = 0;
+    });
+  }
+
+  // 確保任務資料完整
+  if (!myData.daily.progress) {
+    myData.daily.progress = {};
+  }
+
+  if (!myData.daily.claimed) {
+    myData.daily.claimed = {};
+  }
+
+  // 體力恢復
+  const now = Date.now();
+  const elapsedMins = Math.floor(
+    (now - (myData.lastEnergyTime || now)) / 60000
+  );
+
+  if (elapsedMins > 0) {
+    myData.energy = Math.min(
+      100,
+      (myData.energy ?? 100) + elapsedMins
+    );
+
+    myData.lastEnergyTime = now;
+  }
+
+  updateAfkProgress();
+}
+
+function addQuestProgress(qId, amount = 1) {
+  checkDailyResetAndEnergy();
+
+  // 確保每日任務資料存在，並保留已有進度
+  if (!myData.daily || typeof myData.daily !== "object") {
+    myData.daily = {
+      date: getTodayStr(),
+      progress: {},
+      claimed: {}
+    };
+  }
+
+  if (!myData.daily.progress || typeof myData.daily.progress !== "object") {
+    myData.daily.progress = {};
+  }
+
+  if (!myData.daily.claimed || typeof myData.daily.claimed !== "object") {
+    myData.daily.claimed = {};
+  }
+
+  // 增加每日任務進度
+  myData.daily.progress[qId] =
+    (myData.daily.progress[qId] || 0) + amount;
+}
+
+// ==========================================
+// 5. Canvas 繪圖
+// ==========================================
+const canvas = document.getElementById("catCanvas");
+const ctx = canvas.getContext("2d");
+// 畫布內部解析度提高到 2 倍（邏輯座標仍為 280×240），Q 版卡通電子貓才夠銳利
+const CANVAS_W = 280, CANVAS_H = 240, CANVAS_DPR = 2;
+canvas.width = CANVAS_W * CANVAS_DPR;
+canvas.height = CANVAS_H * CANVAS_DPR;
+ctx.setTransform(CANVAS_DPR, 0, 0, CANVAS_DPR, 0, 0);
+let animFrame = 0;
+const particles = Array.from({ length: 28 }, () => ({
+  x: Math.random() * CANVAS_W, y: Math.random() * CANVAS_H, speed: 0.5 + Math.random() * 1.5
+}));
+
+// ---- 卡通可愛版電子貓：以 Q 版卡通貓圖取代 16×16 像素方塊 ----
+const CAT_ART = {
+  siamese: "https://gips1.baidu.com/it/u=15189481,1366088317&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5&w=1024&h=1024",
+  calico: "https://gips2.baidu.com/it/u=3868215263,1145371608&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5&w=1024&h=1024",
+  astral_kitsune: "https://gips0.baidu.com/it/u=3802384999,3929470199&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5&w=1024&h=1024",
+  orange_tabby: "https://gips1.baidu.com/it/u=95907837,2687854373&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5&w=1024&h=1024",
+  british_gray: "https://gips3.baidu.com/it/u=329619009,3787049588&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5&w=1024&h=1024",
+  tuxedo: "https://gips1.baidu.com/it/u=922106780,273721630&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5&w=1024&h=1024"
+};
+const catArtCache = {};
+// ---- 美甲款式縮圖（對應美甲商品 baseId，繪於貓卡左上角）----
+const NAILS_ART_CACHE = {};
+function getNailsArt(baseId) {
+  const base = EQUIPMENT_DATA.nails ? EQUIPMENT_DATA.nails[baseId] : null;
+  if (!base || !base.art) return null;
+  if (!NAILS_ART_CACHE[baseId]) { const im = new Image(); im.src = base.art; NAILS_ART_CACHE[baseId] = im; }
+  const im = NAILS_ART_CACHE[baseId];
+  return (im.complete && im.naturalWidth > 0) ? im : null;
+}
+// 外部圖片失敗或逾時時，使用內嵌 SVG Q 版貓圖，避免畫面永久停留在「載入中」。
+function makeCatFallbackArt(key) {
+  const styles = {
+    siamese:       { fur: '#ead8b8', dark: '#665044', eye: '#65b9df', patch: 'M70 82 Q100 60 130 82 L124 112 Q100 128 76 112Z' },
+    calico:        { fur: '#fff0d9', dark: '#e58b45', eye: '#65b98b', patch: 'M62 73 Q82 54 95 76 L88 96 L61 93Z' },
+    astral_kitsune:{ fur: '#d9d2ff', dark: '#8d73d6', eye: '#8ce7ff', patch: 'M70 80 Q100 62 130 80 L124 108 Q100 122 76 108Z' },
+    orange_tabby:  { fur: '#f4ad62', dark: '#bd6637', eye: '#76b96b', patch: 'M70 78 Q100 60 130 78 L124 108 Q100 122 76 108Z' },
+    british_gray:  { fur: '#aeb8c8', dark: '#68758c', eye: '#d4b85e', patch: 'M70 80 Q100 65 130 80 L124 108 Q100 122 76 108Z' },
+    tuxedo:        { fur: '#343746', dark: '#f7f3ed', eye: '#8bd3c7', patch: 'M84 91 Q100 78 116 91 L112 126 L88 126Z' }
+  };
+  const c = styles[key] || styles.calico;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#fff0f7"/><stop offset="1" stop-color="#d9eaff"/></linearGradient><linearGradient id="fur" x2="0" y2="1"><stop stop-color="${c.fur}"/><stop offset="1" stop-color="#fff"/></linearGradient></defs><rect width="200" height="200" rx="34" fill="url(#bg)"/><circle cx="100" cy="105" r="78" fill="#fff" opacity=".35"/><path d="M43 79 48 22 Q51 9 65 25 L86 49 Q100 43 114 49 L136 25 Q150 9 153 22 L157 79 Q169 94 166 119 Q160 171 100 174 Q40 171 34 119 Q31 94 43 79Z" fill="url(#fur)" stroke="${c.dark}" stroke-width="5" stroke-linejoin="round"/><path d="${c.patch}" fill="${c.dark}" opacity=".95"/><path d="M62 102 Q78 88 91 102" fill="none" stroke="${c.dark}" stroke-width="5" stroke-linecap="round"/><path d="M109 102 Q122 88 138 102" fill="none" stroke="${c.dark}" stroke-width="5" stroke-linecap="round"/><ellipse cx="76" cy="111" rx="9" ry="13" fill="${c.eye}"/><ellipse cx="124" cy="111" rx="9" ry="13" fill="${c.eye}"/><circle cx="79" cy="108" r="3" fill="#fff"/><circle cx="127" cy="108" r="3" fill="#fff"/><path d="M94 128 Q100 135 106 128 Q100 122 94 128Z" fill="#e98da7"/><path d="M100 134 Q91 145 82 138 M100 134 Q109 145 118 138" fill="none" stroke="${c.dark}" stroke-width="3" stroke-linecap="round"/><path d="M49 128 18 122 M50 138 20 143 M151 128 182 122 M150 138 180 143" stroke="${c.dark}" stroke-width="3" stroke-linecap="round"/><circle cx="65" cy="132" r="9" fill="#ff9db5" opacity=".45"/><circle cx="135" cy="132" r="9" fill="#ff9db5" opacity=".45"/><path d="M100 15 l5 11 12 2-9 8 2 12-10-6-10 6 2-12-9-8 12-2Z" fill="#fff" opacity=".9"/></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+function getCatArt(key) {
+  if (!key || !CAT_ART[key]) return null;
+  if (!catArtCache[key]) {
+    const im = new Image();
+    let fallbackUsed = false;
+    const useFallback = () => {
+      if (fallbackUsed) return;
+      fallbackUsed = true;
+      im.onerror = null;
+      im.src = makeCatFallbackArt(key);
+    };
+    im.onerror = useFallback;
+    const timeoutId = setTimeout(useFallback, 7000);
+    im.onload = () => clearTimeout(timeoutId);
+    im.src = CAT_ART[key];
+    catArtCache[key] = im;
+  }
+  const im = catArtCache[key];
+  return (im.complete && im.naturalWidth > 0) ? im : null;
+}
+function roundRectPath(x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+const EQUIP_EMOJI = {
+  hat: { wizard_hat: "🎩", star_crown: "👑" },
+  neck: { red_scarf: "🧣", magic_cloak: "🧥", royal_cape: "👘" },
+  weapon: { fish_wand: "🐟", cheese_dagger: "🗡️", astral_staff: "🪄" },
+  lipstick: { lipstick: "💄" },
+  eyeshadow: { eyeshadow: "🎨" },
+  lashes: { lashes: "🪶" },
+  puff: { puff: "🧽" }
+};
+function drawEquipIcons(app, cx, cy, size) {
+  const anchors = [
+    { slot: "hat", x: cx, y: cy - size * 0.33, fs: size * 0.27 },
+    { slot: "neck", x: cx, y: cy + size * 0.30, fs: size * 0.24 },
+    { slot: "weapon", x: cx + size * 0.31, y: cy + size * 0.06, fs: size * 0.24 }
+  ];
+  anchors.forEach(a => {
+    const emoji = (EQUIP_EMOJI[a.slot] || {})[app[a.slot]];
+    if (!emoji) return;
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = `${Math.round(a.fs)}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;
+    ctx.shadowColor = "rgba(0,0,0,0.65)";
+    ctx.shadowBlur = 7;
+    ctx.fillText(emoji, a.x, a.y);
+    ctx.restore();
+  });
+  // 美妝時裝圖標：排在卡片左上角，避免遮擋貓臉；美甲槽改繪款式縮圖
+  MAKEUP_SLOTS.forEach((slot, i) => {
+    const ix = cx - size * 0.5 + size * 0.14;
+    const iy = cy - size * 0.5 + size * 0.13 + i * size * 0.16;
+    if (slot === "nails" && app[slot] !== "none" && getNailsArt(app[slot])) {
+      const im = getNailsArt(app[slot]);
+      // 美甲縮圖固定排在卡片右上角，避免與其他妝容圖標或貓臉重疊
+      const nx = cx + size * 0.5 - size * 0.15;
+      const ny = cy - size * 0.5 + size * 0.15;
+      const ds = size * 0.18;
+      ctx.save();
+      roundRectPath(nx - ds / 2, ny - ds / 2, ds, ds, ds * 0.22);
+      ctx.save();
+      ctx.clip();
+      ctx.drawImage(im, nx - ds / 2, ny - ds / 2, ds, ds);
+      ctx.restore();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "rgba(255,255,255,0.6)";
+      roundRectPath(nx - ds / 2, ny - ds / 2, ds, ds, ds * 0.22);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+    const emoji = (EQUIP_EMOJI[slot] || {})[app[slot]];
+    if (!emoji) return;
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = `${Math.round(size * 0.13)}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;
+    ctx.shadowColor = "rgba(0,0,0,0.75)";
+    ctx.shadowBlur = 6;
+    ctx.fillText(emoji, ix, iy);
+    ctx.restore();
+  });
+}
+function drawCatArt(app, cx, cy, size, bob) {
+  app = app || {};
+  cy += bob;
+  const half = size / 2, radius = size * 0.16;
+  // 柔光底暈
+  ctx.save();
+  const glow = ctx.createRadialGradient(cx, cy, size * 0.18, cx, cy, size * 0.78);
+  glow.addColorStop(0, "rgba(137,220,235,0.30)");
+  glow.addColorStop(1, "rgba(137,220,235,0)");
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(cx, cy, size * 0.78, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  // 卡片投影
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.55)";
+  ctx.shadowBlur = 16;
+  ctx.shadowOffsetY = 6;
+  roundRectPath(cx - half, cy - half, size, size, radius);
+  ctx.fillStyle = "#11111b";
+  ctx.fill();
+  ctx.restore();
+  // 卡通主體（等比裁切填滿，不變形）
+  ctx.save();
+  roundRectPath(cx - half, cy - half, size, size, radius);
+  ctx.clip();
+  const img = getCatArt(app.fur);
+  if (img) {
+    const iw = img.naturalWidth, ih = img.naturalHeight;
+    const sc = Math.max(size / iw, size / ih);
+    const dw = iw * sc, dh = ih * sc;
+    ctx.drawImage(img, cx - dw / 2, cy - dh / 2, dw, dh);
+  } else {
+    const g = ctx.createLinearGradient(cx - half, cy - half, cx + half, cy + half);
+    g.addColorStop(0, "#313244");
+    g.addColorStop(1, "#45475a");
+    ctx.fillStyle = g;
+    ctx.fillRect(cx - half, cy - half, size, size);
+    ctx.fillStyle = "#a6adc8";
+    ctx.font = "12px monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("卡通貓圖載入中…", cx, cy);
+  }
+  ctx.restore();
+  // 霓光邊框
+  ctx.save();
+  roundRectPath(cx - half, cy - half, size, size, radius);
+  ctx.strokeStyle = "rgba(245,194,231,0.85)";
+  ctx.lineWidth = 3;
+  ctx.shadowColor = "rgba(245,194,231,0.6)";
+  ctx.shadowBlur = 10;
+  ctx.stroke();
+  ctx.restore();
+  // 穿戴裝備
+  drawEquipIcons(app, cx, cy, size);
+}
+function renderCanvas() {
+  const hostData = (currentRoomUid === myUid) ? myData : (mockPlayers[currentRoomUid] || myData);
+  const envKey = hostData.environment || "sunny_meadow";
+  const env = ENVIRONMENTS[envKey];
+  ctx.fillStyle = env.bgColor;
+  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  ctx.fillStyle = env.particleColor;
+  particles.forEach(p => {
+    ctx.fillRect(p.x, p.y, envKey === "starlight_palace" ? 4 : 3, envKey === "starlight_palace" ? 4 : 3);
+    p.y += (envKey === "blizzard_peak") ? p.speed * 1.8 : p.speed * 0.5;
+    if (envKey === "blizzard_peak") p.x -= 0.8;
+    if (p.y > CANVAS_H) { p.y = 0; p.x = Math.random() * CANVAS_W; }
+    if (p.x < 0) p.x = CANVAS_W;
+  });
+  const bounce = Math.sin(animFrame * 0.1) * 4;
+  drawCatArt(getEffectiveAppearance(hostData), 130, 118, 150, bounce * 0.5);
+  if (currentRoomUid !== myUid) {
+    ctx.fillStyle = "#a6e3a1";
+    ctx.font = "12px monospace";
+    ctx.textAlign = "center";
+    ctx.fillText("訪客 (你)", 222, 44);
+    ctx.textAlign = "left";
+    drawCatArt(getEffectiveAppearance(myData), 222, 176, 80, bounce * 0.4);
+  }
+  animFrame++;
+  requestAnimationFrame(renderCanvas);
+}
+
+// ==========================================
+// 6. 珠寶鑲嵌系統
+// ==========================================
+window.openSocketModal = (targetEquipUid) => {
+  const targetEquip = myData.bag?.[targetEquipUid];
+  if (!targetEquip) return;
+  currentSocketTargetUid = targetEquipUid;
+  document.getElementById("socketTargetName").innerText = `目標裝備：${getInstanceDisplayName(targetEquip)}`;
+  const availableGems = Object.entries(myData.bag || {}).filter(([uid, item]) =>
+    item.slot === "jewelry" && myData.equippedUid?.jewelry !== uid
+  );
+  const listDiv = document.getElementById("socketGemList");
+  if (availableGems.length === 0) {
+    listDiv.innerHTML = `<p style="font-size:13px; color:#a6adc8;">背包裡沒有閒置的珠寶！<br>(若珠寶正在配戴中，請先卸下才能鑲嵌進武器/防具)</p>`;
+  } else {
+    listDiv.innerHTML = availableGems.map(([gemUid, gemItem]) => {
+      const gStats = getInstanceStats(gemItem);
+      return `<div class="list-item"> <div> <strong>${getInstanceDisplayName(gemItem)}</strong><br> <small style="color:#a6adc8">附加：體+${gStats.maxHp} 魅+${gStats.charm} 魔+${gStats.magic} 暖+${gStats.warmth}</small> </div> <button class="btn btn-gem" onclick="confirmSocketGem('${gemUid}')">鑲嵌</button> </div>`;
+    }).join("");
+  }
+  document.getElementById("socketModal").style.display = "flex";
+};
+window.closeSocketModal = () => { document.getElementById("socketModal").style.display = "none"; currentSocketTargetUid = null; };
+window.confirmSocketGem = (gemUid) => {
+  const targetEquip = myData.bag?.[currentSocketTargetUid];
+  const gemItem = myData.bag?.[gemUid];
+  if (!targetEquip || !gemItem) return;
+  if (targetEquip.socketedGem) {
+    const oldGem = targetEquip.socketedGem;
+    myData.bag[oldGem.uid] = oldGem;
+  }
+  targetEquip.socketedGem = { ...gemItem };
+  delete myData.bag[gemUid];
+  closeSocketModal();
+  syncToFirebase();
+  refreshUI();
+};
+window.unsocketGem = (targetEquipUid) => {
+  const targetEquip = myData.bag?.[targetEquipUid];
+  if (!targetEquip || !targetEquip.socketedGem) return;
+  const removedGem = targetEquip.socketedGem;
+  myData.bag[removedGem.uid] = removedGem;
+  targetEquip.socketedGem = null;
+  syncToFirebase();
+  refreshUI();
+};
+
+// ==========================================
+// 7. 戰鬥引擎與副本
+// ==========================================
+async function runBattleEngine({ opponentName, opponentStats, opponentSets = [], envKey, onVictory }) {
+  if (isBattling) return alert("戰鬥正在進行中！");
+  isBattling = true;
+  const env = ENVIRONMENTS[envKey || "sunny_meadow"];
+  const p1Calc = calculateCatStats(myData);
+  const p1Env = env.getBonus(p1Calc.stats);
+  const p2Env = env.getBonus(opponentStats);
+  let p1MaxHp = p1Calc.stats.maxHp + p1Env.defBonus;
+  let p2MaxHp = opponentStats.maxHp + p2Env.defBonus;
+  let p1Hp = p1MaxHp;
+  let p2Hp = p2MaxHp;
+  document.getElementById("battleHpBars").style.display = "block";
+  document.getElementById("p1Name").innerText = `${myData.name} (Lv.${myData.level})`;
+  document.getElementById("p2Name").innerText = opponentName;
+  const logDiv = document.getElementById("battleLog");
+  logDiv.innerHTML = `<div style="color:var(--gold)">⚔️ 戰鬥開始！場地：【${env.name}】</div><div>${env.desc}</div><hr style="border-color:#313244">`;
+  const updateHpUI = () => {
+    document.getElementById("p1HpText").innerText = `${Math.max(0, Math.floor(p1Hp))}/${p1MaxHp}`;
+    document.getElementById("p2HpText").innerText = `${Math.max(0, Math.floor(p2Hp))}/${p2MaxHp}`;
+    document.getElementById("p1HpFill").style.width = `${Math.max(0, (p1Hp / p1MaxHp) * 100)}%`;
+    document.getElementById("p2HpFill").style.width = `${Math.max(0, (p2Hp / p2MaxHp) * 100)}%`;
+  };
+  updateHpUI();
+  let turn = 1;
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+  while (p1Hp > 0 && p2Hp > 0 && turn <= 15) {
+    await sleep(500);
+    const isCrit1 = Math.random() < p1Env.critRate;
+    const hasWizard1 = p1Calc.activeSets.some(s => s.id === "arcane_wizard");
+    const hasAstral1 = p1Calc.activeSets.some(s => s.id === "astral_archmage");
+    const hasRoyal1  = p1Calc.activeSets.some(s => s.id === "supreme_royalty");
+    let dmg1 = (15 + p1Calc.stats.magic * 1.25) * p1Env.atkMult * (isCrit1 ? 1.5 : 1);
+    if (hasWizard1) dmg1 += 12;
+    if (hasAstral1) dmg1 += 25;
+    if (hasRoyal1)  dmg1 += 25;
+    p2Hp -= dmg1;
+    const skillName = hasAstral1 ? "🌠星界毀滅隕石" : (hasRoyal1 ? "👑星辰審判" : (hasWizard1 ? "🔥大魔導火球" : "武器揮擊"));
+    logDiv.innerHTML += `<div>[回合 ${turn}] <strong>${escapePublicText(myData.name)}</strong> 發動${skillName}，造成 <span style="color:var(--green)">${Math.floor(dmg1)}</span> 傷害${isCrit1 ? " (暴擊!)" : ""}！</div>`;
+    if (p1Calc.activeSets.some(s => s.id === "winter_cozy")) {
+      p1Hp = Math.min(p1MaxHp, p1Hp + 10);
+      logDiv.innerHTML += `<div style="color:#89b4fa">❄️ 暖冬套裝回復 10 點體力！</div>`;
+    }
+    updateHpUI();
+    logDiv.scrollTop = logDiv.scrollHeight;
+    if (p2Hp <= 0) break;
+    await sleep(500);
+    const isCrit2 = Math.random() < p2Env.critRate;
+    const hasRoyal2 = opponentSets.some(s => s.id === "supreme_royalty");
+    let dmg2 = (14 + opponentStats.magic * 1.15) * p2Env.atkMult * (isCrit2 ? 1.5 : 1) + (hasRoyal2 ? 25 : 0);
+    p1Hp -= dmg2;
+    logDiv.innerHTML += `<div>[回合 ${turn}] <strong>${escapePublicText(opponentName)}</strong> 反擊，造成 <span style="color:var(--red)">${Math.floor(dmg2)}</span> 傷害${isCrit2 ? " (暴擊!)" : ""}！</div>`;
+    updateHpUI();
+    logDiv.scrollTop = logDiv.scrollHeight;
+    turn++;
+  }
+  await sleep(400);
+  if (p1Hp > p2Hp) {
+    onVictory(logDiv);
+  } else {
+    myData.coins += 20;
+    gainExp(15);
+    logDiv.innerHTML += `<div style="color:var(--red); font-weight:bold; margin-top:8px;">💫 挑戰失敗！獲得 20 金幣與 6 經驗安慰獎！</div>`;
+  }
+  logDiv.scrollTop = logDiv.scrollHeight;
+  isBattling = false;
+  syncToFirebase();
+  refreshUI();
+}
+window.challengeDungeon = (dungeonId) => {
+  checkDailyResetAndEnergy();
+  const dungeonLimit = 5;
+  const dungeonUsed = Number(myData.daily?.dungeonChallengesUsed || 0);
+  if (dungeonUsed >= dungeonLimit) return alert("今日挑戰副本次數已達上限（5/5），請明天再來挑戰！");
+  if (isBattling) return alert("目前正在戰鬥中，請先完成這場挑戰！");
+  if (myData.energy < 15) return alert("體力不足 15 點！請吃魚乾或等待體力恢復。");
+  const dg = DUNGEONS.find(d => d.id === dungeonId);
+  if (!dg) return;
+  myData.daily.dungeonChallengesUsed = dungeonUsed + 1;
+  myData.energy -= 15;
+  syncToFirebase();
+  refreshUI();
+  switchTab("tabDungeon");
+  runBattleEngine({
+    opponentName: dg.boss.name,
+    opponentStats: dg.boss,
+    envKey: dg.envKey,
+    onVictory: (logDiv) => {
+      addQuestProgress("q_dungeon", 1);
+      myData.dungeonWins = (myData.dungeonWins || 0) + 1;
+      myData.coins += dg.rewardCoins;
+      myData.score += 60;
+      gainExp(dg.rewardExp);
+      let dropMsg = "";
+      dg.drops.forEach(drop => {
+        if (Math.random() < drop.chance) {
+          const newUid = "drop_" + Date.now() + "_" + Math.floor(Math.random() * 100);
+          const rolledAffix = (Math.random() < drop.affixChance)
+            ? RARE_AFFIXES[Math.floor(Math.random() * RARE_AFFIXES.length)]
+            : null;
+          const newItem = { uid: newUid, slot: drop.slot, baseId: drop.baseId, level: 0, affix: rolledAffix, socketedGem: null };
+          if (!myData.bag) myData.bag = {};
+          myData.bag[newUid] = newItem;
+          dropMsg += `<div style="color:var(--rare); font-weight:bold;">🎁 戰利品掉落：【${getInstanceDisplayName(newItem)}】已放入裝備庫！</div>`;
+        }
+      });
+      logDiv.innerHTML += `<div style="color:var(--gold); font-weight:bold; margin-top:8px;">🎉 討伐【${dg.boss.name}】成功！獲得 ${dg.rewardCoins} 金幣與 ${Math.floor(dg.rewardExp * 0.4)} 經驗！</div>${dropMsg}`;
+    }
+  });
+};
+window.challengePlayer = (targetUid) => {
+  const opponent = mockPlayers[targetUid];
+  if (!opponent) return;
+
+  // 每位玩家每日最多發起 5 次 PvP 切磋（勝敗都計入）。
+  checkDailyResetAndEnergy();
+  if (!myData.daily || typeof myData.daily !== "object") {
+    myData.daily = { date: getTodayStr(), progress: {}, claimed: {} };
+  }
+  const pvpUsed = Number(myData.daily.pvpChallengesUsed || 0);
+  if (pvpUsed >= 5) {
+    return alert("今日發起 PvP 切磋的 5 次額度已用完，請明天再來挑戰！");
+  }
+  myData.daily.pvpChallengesUsed = pvpUsed + 1;
+  syncToFirebase();
+
+  switchTab("tabDungeon");
+  const p2Calc = calculateCatStats(opponent);
+  runBattleEngine({
+    opponentName: `${opponent.name} (Lv.${opponent.level || 1})`,
+    opponentStats: p2Calc.stats,
+    opponentSets: p2Calc.activeSets,
+    envKey: opponent.environment || "sunny_meadow",
+    onVictory: (logDiv) => {
+      myData.wins = (myData.wins || 0) + 1;
+      myData.coins += 90;
+      myData.score += 50;
+      gainExp(60);
+      logDiv.innerHTML += `<div style="color:var(--gold); font-weight:bold; margin-top:8px;">🎉 切磋勝利！獲得 90 金幣、24 經驗與 50 積分！</div>`;
+    }
+  });
+};
+
+// ==========================================
+// 8. 裝備庫、強化、每日任務與拍賣操作
+// ==========================================
+window.upgradeItem = (itemUid) => {
+  const inst = myData.bag?.[itemUid];
+  if (!inst) return;
+  if ((inst.level || 0) >= 10) return alert("已達最高強化等級 +10！");
+  const cost = 50 + (inst.level || 0) * 40;
+  if (myData.coins < cost) return alert(`金幣不足！需要 ${cost} 金幣。`);
+  myData.coins -= cost;
+  inst.level = (inst.level || 0) + 1;
+  addQuestProgress("q_upgrade", 1);
+  let msg = `🔨 強化成功！【${getInstanceDisplayName(inst)}】屬性提升！`;
+  if (inst.level >= 3 && !inst.affix && Math.random() < 0.65) {
+    const picked = RARE_AFFIXES[Math.floor(Math.random() * RARE_AFFIXES.length)];
+    inst.affix = picked;
+    msg += `\n✨ 覺醒稀有詞綴【${picked.name}】(${picked.desc})！`;
+  }
+  // 強化結果保留在遊戲狀態中，不顯示彈出視窗。
+  syncToFirebase();
+  refreshUI();
+};
+window.claimQuest = (qId) => {
+  checkDailyResetAndEnergy();
+// 修復舊玩家或 Firebase 載入時缺少的每日任務資料
+if (!myData.daily || typeof myData.daily !== "object") {
+  myData.daily = {
+    date: getTodayStr(),
+    progress: {},
+    claimed: {}
+  };
+}
+
+if (!myData.daily.progress || typeof myData.daily.progress !== "object") {
+  myData.daily.progress = {};
+}
+
+if (!myData.daily.claimed || typeof myData.daily.claimed !== "object") {
+  myData.daily.claimed = {};
+}
+  const qDef = DAILY_QUEST_DEFS.find(q => q.id === qId);
+  if (!qDef) return;
+  if ((myData.daily.progress[qId] || 0) < qDef.target) return alert("尚未達成任務條件！");
+  if (myData.daily.claimed[qId]) return alert("已領取過獎勵！");
+  myData.daily.claimed[qId] = true;
+  myData.coins += qDef.rewardCoins;
+  myData.gems = (myData.gems || 0) + qDef.rewardGems;
+  gainExp(50);
+  syncToFirebase();
+  refreshUI();
+};
+window.equipInstance = (itemUid) => {
+  const inst = myData.bag?.[itemUid];
+  if (!inst) return;
+  // 美妝時裝：首次穿戴時啟動 7 天計時
+  if (isMakeupSlot(inst.slot) && !inst.expiresAt) {
+    inst.expiresAt = Date.now() + MAKEUP_DURATION_MS;
+  }
+  if (isMakeupSlot(inst.slot) && inst.expiresAt && inst.expiresAt <= Date.now()) {
+    alert(`【${EQUIPMENT_DATA[inst.slot][inst.baseId].name}】已過期，需續期後才會提供屬性加成。`);
+  }
+  if (!myData.equippedUid) myData.equippedUid = {};
+  myData.equippedUid[inst.slot] = itemUid;
+  myData.appearance[inst.slot] = inst.baseId;
+  syncToFirebase();
+  refreshUI();
+};
+// 美妝時裝續期：花費原價，自「現在」或「原到期時間」較晚者起算，再延長 7 天
+window.renewMakeup = (itemUid) => {
+  const inst = myData.bag?.[itemUid];
+  if (!inst || !isMakeupSlot(inst.slot)) return;
+  const base = EQUIPMENT_DATA[inst.slot]?.[inst.baseId] || {};
+  const price = base.price || 0;
+  const currency = base.currency || "coins";
+  if (currency === "gems") {
+    if ((myData.gems || 0) < price) return alert("鑽石不足！請前往儲值中心補充。");
+    myData.gems -= price;
+  } else {
+    if (myData.coins < price) return alert("金幣不足！");
+    myData.coins -= price;
+  }
+  const from = Math.max(Date.now(), inst.expiresAt || 0);
+  inst.expiresAt = from + MAKEUP_DURATION_MS;
+  alert(`【${base.name || "美妝時裝"}】續期成功！效期延長 7 天，目前剩餘 ${formatMakeupRemain(inst.expiresAt - Date.now())}。`);
+  syncToFirebase();
+  refreshUI();
+};
+window.unequipSlot = (slot) => {
+  if (!myData.equippedUid) myData.equippedUid = {};
+  myData.equippedUid[slot] = null;
+  myData.appearance[slot] = "none";
+  syncToFirebase();
+  refreshUI();
+};
+window.buyFromOfficialShop = (slot, baseId, price, currency) => {
+  if (currency === "gems") {
+    if ((myData.gems || 0) < price) return alert("鑽石不足！請前往儲值中心補充。");
+    myData.gems -= price;
+  } else {
+    if (myData.coins < price) return alert("金幣不足！");
+    myData.coins -= price;
+  }
+  // 美妝時裝：已持有同款時直接為其續期 7 天，不重複佔用裝備庫
+  if (isMakeupSlot(slot)) {
+    const owned = Object.values(myData.bag || {}).find(it => it.slot === slot && it.baseId === baseId);
+    if (owned) {
+      const from = Math.max(Date.now(), owned.expiresAt || 0);
+      owned.expiresAt = from + MAKEUP_DURATION_MS;
+      alert(`已為【${EQUIPMENT_DATA[slot][baseId].name}】續期 7 天，目前剩餘 ${formatMakeupRemain(owned.expiresAt - Date.now())}。`);
+      syncToFirebase();
+      refreshUI();
+      return;
+    }
+  }
+  const newUid = "shop_" + Date.now();
+  if (!myData.bag) myData.bag = {};
+  myData.bag[newUid] = { uid: newUid, slot, baseId, level: 0, affix: null, socketedGem: null };
+  if (isMakeupSlot(slot)) myData.bag[newUid].expiresAt = null;
+  alert(`購買成功！已將【${EQUIPMENT_DATA[slot][baseId].name}】放入裝備庫！`);
+  syncToFirebase();
+  refreshUI();
+};
+window.listOnMarket = async () => {
+  return alert("交易市場目前因安全維護暫停操作，既有商品僅供瀏覽。");
+  const itemUid = document.getElementById("sellItemSelect").value;
+  const price = parseInt(document.getElementById("sellPriceInput").value, 10);
+  const currency = document.getElementById("sellCurrencySelect").value;
+  if (!itemUid) return alert("請選擇要上架的背包裝備！");
+  if (!price || price <= 0) return alert("請輸入大於 0 的售價！");
+  const inst = myData.bag[itemUid];
+  if (!inst) return;
+  delete myData.bag[itemUid];
+  const newListing = { sellerUid: myUid, sellerName: myData.name, price, currency, item: inst, createdAt: Date.now() };
+  if (isFirebaseConfigured && db && fb) {
+    await fb.push(fb.ref(db, "market_listings"), newListing);
+    syncToFirebase();
+  } else {
+    marketListings["mkt_" + Date.now()] = newListing;
+  }
+  document.getElementById("sellPriceInput").value = "";
+  alert(`已將【${getInstanceDisplayName(inst)}】上架至交易市場！`);
+  refreshUI();
+};
+window.buyFromMarket = async (listingId) => {
+  return alert("交易市場目前因安全維護暫停操作，既有商品僅供瀏覽。");
+  const listing = marketListings[listingId];
+  if (!listing) return alert("商品已被買走或下架！");
+  if (listing.currency === "gems") {
+    if ((myData.gems || 0) < listing.price) return alert("鑽石不足！");
+    myData.gems -= listing.price;
+  } else {
+    if (myData.coins < listing.price) return alert("金幣不足！");
+    myData.coins -= listing.price;
+  }
+  const boughtItem = { ...listing.item, uid: "item_" + Date.now() };
+  if (!myData.bag) myData.bag = {};
+  myData.bag[boughtItem.uid] = boughtItem;
+  const sellerNet = Math.max(1, Math.floor(listing.price * 0.9));
+  if (isFirebaseConfigured && db && fb) {
+    await fb.update(fb.ref(db), { [`market_listings/${listingId}`]: null });
+    const sellerRef = fb.ref(db, `users/${listing.sellerUid}/pendingEarnings/${listing.currency}`);
+    const snap = await fb.get(sellerRef);
+    await fb.update(fb.ref(db, `users/${listing.sellerUid}/pendingEarnings`), {
+      [listing.currency]: (snap.val() || 0) + sellerNet
+    });
+    syncToFirebase();
+  } else {
+    delete marketListings[listingId];
+  }
+  alert(`🎉 購買成功！【${getInstanceDisplayName(boughtItem)}】已放入你的裝備庫！`);
+  refreshUI();
+};
+window.cancelListing = async (listingId) => {
+  return alert("交易市場目前因安全維護暫停操作，既有商品僅供瀏覽。");
+  const listing = marketListings[listingId];
+  if (!listing || listing.sellerUid !== myUid) return;
+  const returnedItem = { ...listing.item };
+  if (!myData.bag) myData.bag = {};
+  myData.bag[returnedItem.uid] = returnedItem;
+  if (isFirebaseConfigured && db && fb) {
+    await fb.update(fb.ref(db), { [`market_listings/${listingId}`]: null });
+    syncToFirebase();
+  } else {
+    delete marketListings[listingId];
+  }
+  refreshUI();
+};
+window.claimMarketEarnings = () => {
+  return alert("交易市場目前因安全維護暫停操作，既有商品僅供瀏覽。");
+  const pCoins = myData.pendingEarnings?.coins || 0;
+  const pGems = myData.pendingEarnings?.gems || 0;
+  if (pCoins === 0 && pGems === 0) return alert("目前沒有待領收益！");
+  myData.coins += pCoins;
+  myData.gems = (myData.gems || 0) + pGems;
+  myData.pendingEarnings = { coins: 0, gems: 0 };
+  syncToFirebase();
+  refreshUI();
+};
+
+// ==========================================
+// 9. 模擬金流儲值
+// ==========================================
+window.closeCheckout = () => { document.getElementById("checkoutModal").style.display = "none"; selectedIAP = null; };
+window.openCheckout = () => { window.closeCheckout(); alert("目前暫停儲值。"); };
+window.processMockPayment = () => { window.closeCheckout(); alert("目前暫停儲值。"); };
+
+// ==========================================
+// 10. 公會系統
+// ==========================================
+window.createGuild = () => {
+  return alert("公會異動目前因安全維護暫停，公會資訊仍可瀏覽。");
+  if (myData.guildId) return alert("你已經有公會了！");
+  const name = (document.getElementById("guildNameInput").value || "").trim();
+  if (name.length < 2) return alert("公會名稱至少 2 個字！");
+  if (myData.coins < 1000) return alert("金幣不足！建立公會需要 1000 💰。");
+  myData.coins -= 1000;
+  const gid = "pg_" + Date.now();
+  guilds[gid] = {
+    id: gid, name, level: 1, exp: 0, isPlayerGuild: true,
+    notice: `本公會由 ${myData.name} 創立！`,
+    members: [{ uid: myUid, name: myData.name, role: "會長", contribution: 0 }]
+  };
+  myData.guildId = gid;
+  myData.guildContribution = 0;
+  document.getElementById("guildNameInput").value = "";
+  alert(`🏛️ 公會【${name}】建立成功！你成為會長！`);
+  syncGuildsToFirebase();
+  syncToFirebase();
+  refreshUI();
+};
+window.joinGuild = (gid) => {
+  return alert("公會異動目前因安全維護暫停，公會資訊仍可瀏覽。");
+  if (myData.guildId) return alert("請先退出目前的公會！");
+  const g = guilds[gid];
+  if (!g) return;
+  g.members = g.members || [];
+  if (!g.members.some(m => m.uid === myUid)) {
+    g.members.push({ uid: myUid, name: myData.name, role: "成員", contribution: 0 });
+  }
+  myData.guildId = gid;
+  myData.guildContribution = 0;
+  alert(`🤝 已加入公會【${g.name}】！`);
+  syncGuildsToFirebase();
+  syncToFirebase();
+  refreshUI();
+};
+window.leaveGuild = () => {
+  return alert("公會異動目前因安全維護暫停，公會資訊仍可瀏覽。");
+  if (!myData.guildId) return;
+  const g = guilds[myData.guildId];
+  if (g) {
+    g.members = (g.members || []).filter(m => m.uid !== myUid);
+    if (g.isPlayerGuild && g.members.length === 0) delete guilds[g.id];
+  }
+  myData.guildId = null;
+  myData.guildContribution = 0;
+  alert("你已退出公會。");
+  syncGuildsToFirebase();
+  syncToFirebase();
+  refreshUI();
+};
+window.donateGuild = (type) => {
+  return alert("公會異動目前因安全維護暫停，公會資訊仍可瀏覽。");
+  if (!myData.guildId || !guilds[myData.guildId]) return alert("請先加入公會！");
+  const g = guilds[myData.guildId];
+  // 每人每日捐獻次數上限
+  const today = getTodayStr();
+  if (myData.guildDonateDate !== today) { myData.guildDonateDate = today; myData.guildDonateCount = 0; }
+  if ((myData.guildDonateCount || 0) >= GUILD_DONATE_PER_DAY) {
+    return alert(`今日捐獻次數已達上限（每人每日 ${GUILD_DONATE_PER_DAY} 次），明天再來吧！`);
+  }
+  let contrib = 0;
+  if (type === "coins") {
+    if (myData.coins < 100) return alert("金幣不足 100！");
+    myData.coins -= 100; contrib = 50;
+  } else {
+    if ((myData.gems || 0) < 10) return alert("鑽石不足 10！");
+    myData.gems -= 10; contrib = 80;
+  }
+  myData.guildDonateCount = (myData.guildDonateCount || 0) + 1;
+  myData.guildContribution = (myData.guildContribution || 0) + contrib;
+  myData.guildDonated = (myData.guildDonated || 0) + contrib;
+  g.exp = (g.exp || 0) + contrib;
+  g.level = getGuildLevel(g.exp);
+  const me = (g.members || []).find(m => m.uid === myUid);
+  if (me) me.contribution = (me.contribution || 0) + contrib;
+  syncGuildsToFirebase();
+  syncToFirebase();
+  refreshUI();
+};
+
+// ==========================================
+// 11. 寵物繁殖與孵蛋系統
+// ==========================================
+function weightedPick(weights) {
+  const entries = Object.entries(weights);
+  const totalW = entries.reduce((s, [, w]) => s + w, 0);
+  let roll = Math.random() * totalW;
+  for (const [k, w] of entries) { if ((roll -= w) < 0) return k; }
+  return entries[0][0];
+}
+function pushEgg(type, parents) {
+  const r = EGG_RECIPES[type];
+  const egg = {
+    uid: "egg_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+    type, startTime: Date.now(), duration: r.duration * 1000,
+    parents: parents || null
+  };
+  if (!myData.eggs) myData.eggs = [];
+  myData.eggs.push(egg);
+  return egg;
+}
+function rollPet(egg) {
+  const r = EGG_RECIPES[egg.type] || EGG_RECIPES.normal;
+  const rarity = weightedPick(r.weights);
+  let speciesId;
+  if (egg.parents && egg.parents.length) {
+    speciesId = (Math.random() < 0.6)
+      ? egg.parents[Math.floor(Math.random() * egg.parents.length)]
+      : PET_SPECIES[Math.floor(Math.random() * PET_SPECIES.length)].id;
+  } else {
+    speciesId = PET_SPECIES[Math.floor(Math.random() * PET_SPECIES.length)].id;
+  }
+  const sp = PET_SPECIES.find(s => s.id === speciesId) || PET_SPECIES[0];
+  const gender = Math.random() < 0.5 ? "♂" : "♀";
+  myData.petSeq = (myData.petSeq || 0) + 1;
+  return { uid: "pet_" + Date.now() + "_" + myData.petSeq, speciesId: sp.id, rarity, gender, level: 1, bornAt: Date.now() };
+}
+function petLabel(pet) {
+  const sp = PET_SPECIES.find(s => s.id === pet.speciesId);
+  return `${PET_RARITIES[pet.rarity].name}·${sp ? sp.name : "神秘寵物"}${pet.gender || ""}`;
+}
+// 寵物加成＝母體屬性 × 每隻 1.5% × 稀有度係數
+function petBonusPct(pet) {
+  return PET_BONUS_PER_PET * ((PET_RARITIES[pet.rarity] || PET_RARITIES.common).mult || 1);
+}
+function petBonusPctText(pet) {
+  return (petBonusPct(pet) * 100).toFixed(1) + "%";
+}
+function petBreedCooldownText(pet) {
+  const remain = (pet.lastBreedAt || 0) + BREED_COOLDOWN_MS - Date.now();
+  return remain > 0 ? `｜繁殖冷卻 ${Math.ceil(remain / 60000)} 分` : "";
+}
+window.buyEgg = (type) => {
+  const r = EGG_RECIPES[type];
+  if (!r) return;
+  if ((myData.eggs || []).length >= 3) return alert("孵化巢位已滿（最多 3 顆蛋），請先領取孵化完成的寵物！");
+  if (r.currency === "coins") {
+    if (myData.coins < r.cost) return alert(`金幣不足 ${r.cost}！`);
+    myData.coins -= r.cost;
+  } else if (r.currency === "gems") {
+    if ((myData.gems || 0) < r.cost) return alert(`鑽石不足 ${r.cost}！`);
+    myData.gems -= r.cost;
+  }
+  pushEgg(type);
+  syncToFirebase();
+  refreshUI();
+};
+window.claimHatch = (eggUid) => {
+  const egg = (myData.eggs || []).find(e => e.uid === eggUid);
+  if (!egg) return;
+  if (Date.now() < egg.startTime + egg.duration) return alert("這顆蛋還沒孵化完成～");
+  if ((myData.pets || []).length >= 12) return alert("寵物欄已滿（上限 12 隻），請先放生不需要的寵物！");
+  const pet = rollPet(egg);
+  myData.pets.push(pet);
+  myData.eggs = myData.eggs.filter(e => e.uid !== eggUid);
+  const sp = PET_SPECIES.find(s => s.id === pet.speciesId);
+  alert(`🎉 孵化成功！獲得【${PET_RARITIES[pet.rarity].name}·${sp ? sp.name : "寵物"}${pet.gender}】\n加成：全屬性 +${petBonusPctText(pet)}（以母體屬性為基數）`);
+  syncToFirebase();
+  refreshUI();
+};
+window.releasePet = (petUid) => {
+  if (!confirm("確定要放生這隻寵物嗎？此動作無法復原。")) return;
+  myData.pets = (myData.pets || []).filter(p => p.uid !== petUid);
+  syncToFirebase();
+  refreshUI();
+};
+window.breedPets = () => {
+  const aId = document.getElementById("breedParentA").value;
+  const bId = document.getElementById("breedParentB").value;
+  if (!aId || !bId || aId === bId) return alert("請選擇兩隻不同的寵物！");
+  const a = (myData.pets || []).find(p => p.uid === aId);
+  const b = (myData.pets || []).find(p => p.uid === bId);
+  if (!a || !b) return;
+  if (a.gender === b.gender) return alert("繁殖需要一公一母兩隻寵物！");
+  if ((myData.eggs || []).length >= 3) return alert("孵化巢位已滿，請先領取孵化完成的寵物！");
+  const cdA = (a.lastBreedAt || 0) + BREED_COOLDOWN_MS - Date.now();
+  const cdB = (b.lastBreedAt || 0) + BREED_COOLDOWN_MS - Date.now();
+  if (cdA > 0 || cdB > 0) {
+    const who = cdA > 0 ? petLabel(a) : petLabel(b);
+    const remain = Math.max(cdA, cdB);
+    return alert(`【${who}】仍在繁殖冷卻中，約 ${Math.ceil(remain / 60000)} 分鐘後才能再次作為親代！`);
+  }
+  const cost = EGG_RECIPES.breed.cost;
+  if (myData.coins < cost) return alert(`繁殖需要 ${cost} 金幣！`);
+  myData.coins -= cost;
+  a.lastBreedAt = Date.now();
+  b.lastBreedAt = Date.now();
+  pushEgg("breed", [a.speciesId, b.speciesId]);
+  alert(`💞 繁殖成功！消耗 ${cost} 金幣，獲得一顆【繁殖寵物蛋】，已放入孵化巢！（兩隻親代進入 6 小時冷卻）`);
+  syncToFirebase();
+  refreshUI();
+};
+
+// ==========================================
+// 12. 成就與稱號系統
+// ==========================================
+function checkAchievements() {
+  if (!myData.achievements) myData.achievements = { unlocked: {}, claimed: {} };
+  ACHIEVEMENTS.forEach(a => {
+    try {
+      if (!myData.achievements.unlocked[a.id] && a.check(myData)) {
+        myData.achievements.unlocked[a.id] = true;
+      }
+    } catch (e) { /* 條件資料缺失時忽略 */ }
+  });
+}
+window.claimAchievement = (id) => {
+  const a = ACHIEVEMENTS.find(x => x.id === id);
+  if (!a) return;
+  if (!myData.achievements.unlocked[id]) return alert("尚未達成此成就！");
+  if (myData.achievements.claimed[id]) return alert("此成就獎勵已領取！");
+  myData.achievements.claimed[id] = true;
+  myData.coins += a.rewardCoins || 0;
+  myData.gems = (myData.gems || 0) + (a.rewardGems || 0);
+  gainExp(80);
+  const tname = TITLES[a.title] ? TITLES[a.title].name : "";
+  alert(`🏅 達成成就【${a.name}】！\n獲得 ${a.rewardCoins} 金幣、${a.rewardGems} 鑽石，並解鎖稱號【${tname}】！`);
+  syncToFirebase();
+  refreshUI();
+};
+window.setActiveTitle = (titleId) => {
+  myData.activeTitle = (myData.activeTitle === titleId) ? null : titleId;
+  syncToFirebase();
+  refreshUI();
+};
+
+// ==========================================
+// 13. UI 渲染總控
+// ==========================================
+function refreshUI() {
+  const snackBtn = document.getElementById("eatSnackBtn");
+  if (snackBtn) {
+    const snackUsed = Number(myData.daily?.freeSnacksUsed || 0);
+    snackBtn.textContent = snackUsed >= DAILY_FREE_SNACK_LIMIT
+      ? "🐟 今日免費魚乾已用完"
+      : `🐟 免費魚乾（${DAILY_FREE_SNACK_LIMIT - snackUsed}/${DAILY_FREE_SNACK_LIMIT}）`;
+  }
+  checkDailyResetAndEnergy();
+  const isHome = currentRoomUid === myUid;
+  const hostData = isHome ? myData : (mockPlayers[currentRoomUid] || myData);
+  document.getElementById("roomTitle").innerText = isHome ? `🏠 ${myData.name} 的貓窩` : `🚪 正在拜訪：${hostData.name}`;
+  document.getElementById("returnHomeBtn").style.display = isHome ? "none" : "inline-block";
+  document.getElementById("afkPanel").style.display = isHome ? "block" : "none";
+
+  const maxExp = getMaxExpForLevel(hostData.level || 1);
+  const currExp = hostData.exp || 0;
+  const rebirthNum = hostData.rebirth || 0;
+  document.getElementById("uiLevel").innerText = hostData.level || 1;
+  document.getElementById("uiRebirthBadge").innerText = rebirthNum > 0 ? `[${rebirthNum}轉神獸]` : "";
+  document.getElementById("uiExp").innerText = currExp;
+  document.getElementById("uiMaxExp").innerText = maxExp;
+  document.getElementById("expBarFill").style.width = `${Math.min(100, (currExp / maxExp) * 100)}%`;
+
+  const titleName = myData.activeTitle && TITLES[myData.activeTitle] ? TITLES[myData.activeTitle].name : "";
+  const gObj = myData.guildId ? guilds[myData.guildId] : null;
+  document.getElementById("titleBadgeRow").innerHTML =
+    `${titleName ? `<span class="tag" style="color:var(--gold); margin-right:6px;">${titleName}</span>` : ""}` +
+    `${gObj ? `<span class="tag" style="color:var(--gem);">🏛️ ${gObj.name} Lv.${gObj.level}</span>` : ""}`;
+
+  document.getElementById("rebirthCountText").innerText = myData.rebirth || 0;
+  const rebirthBtn = document.getElementById("rebirthBtn");
+  rebirthBtn.disabled = (myData.level || 1) < 10;
+  rebirthBtn.innerText = (myData.level || 1) >= 10 ? "🌌 立即覺醒血脈轉生！" : `🌌 進行血脈轉生 (需 Lv.10，目前 Lv.${myData.level || 1})`;
+
+  const curEnv = ENVIRONMENTS[myData.environment || "sunny_meadow"];
+  const lvBonus = 1 + ((myData.level || 1) - 1) * 0.1 + (myData.rebirth || 0) * 0.3;
+  const expPerMin = Math.floor(12 * curEnv.afkExpMult * lvBonus * 0.4);
+  const coinPerMin = Math.round(10 * curEnv.afkCoinMult * lvBonus);
+  document.getElementById("afkRateText").innerText = `+${expPerMin} EXP / +${coinPerMin}💰 每分`;
+  document.getElementById("afkPendingExp").innerText = Math.floor((myData.afkExp || 0) * 0.4);
+  document.getElementById("afkPendingCoins").innerText = myData.afkCoins || 0;
+
+  const envSelect = document.getElementById("envSelect");
+  envSelect.innerHTML = Object.entries(ENVIRONMENTS).map(([k, v]) => {
+    const unlocked = !v.premium || myData.unlockedEnv?.[k];
+    return `<option value="${k}" ${!unlocked ? "disabled" : ""}>${v.name} ${!unlocked ? "(需皇家禮包)" : ""}</option>`;
+  }).join("");
+  envSelect.value = hostData.environment || "sunny_meadow";
+  envSelect.disabled = !isHome;
+  document.getElementById("envDesc").innerText = ENVIRONMENTS[envSelect.value] ? ENVIRONMENTS[envSelect.value].desc : "";
+
+  document.getElementById("uiEnergy").innerText = myData.energy;
+  document.getElementById("energyBarFill").style.width = `${myData.energy}%`;
+  document.getElementById("uiCoins").innerText = myData.coins;
+  document.getElementById("uiGems").innerText = myData.gems || 0;
+  document.getElementById("uiWins").innerText = myData.wins || 0;
+  document.getElementById("uiScore").innerText = myData.score;
+
+  const hasKitsune = (myData.rebirth || 0) > 0;
+  // 目前顯示中的貓種高亮（預設為橘色虎斑貓）
+  const furSel = myData.appearance?.fur || "orange_tabby";
+  const furBtnCls = (id, base = "btn") => `${base} ${furSel === id ? "btn-primary" : ""}`;
+  document.getElementById("furSelector").innerHTML =
+    `<button class="${furBtnCls('orange_tabby')}" onclick="changeFur('orange_tabby')">🐱 橘色虎斑貓 (體力+15 保暖+12)</button> ` +
+    `<button class="${furBtnCls('siamese')}" onclick="changeFur('siamese')">暹羅貓 (魅力+5 魔力+3)</button> ` +
+    `<button class="${furBtnCls('calico')}" onclick="changeFur('calico')">三花貓 (體力+20 魅力+3)</button> ` +
+    `<button class="${furBtnCls('british_gray')}" onclick="changeFur('british_gray')">🐈 英短藍貓 (體力+25 魅力+5)</button> ` +
+    `<button class="${furBtnCls('tuxedo')}" onclick="changeFur('tuxedo')">🐾 黑白奶牛貓 (魔力+8 魅力+6)</button> ` +
+    `<button class="${furBtnCls('astral_kitsune', 'btn btn-rare')}" ${!hasKitsune ? "disabled" : ""} onclick="changeFur('astral_kitsune')">🌌 星界九尾神貓 ${hasKitsune ? "(已覺醒)" : "(需 1 轉解鎖)"}</button>`;
+
+  const { stats, activeSets } = calculateCatStats(hostData);
+  document.getElementById("statsDisplay").innerHTML =
+    `<div class="stat-box">❤️ 體力上限: ${stats.maxHp}</div>` +
+    `<div class="stat-box">✨ 魅力值: ${stats.charm}</div>` +
+    `<div class="stat-box">🔮 魔力值: ${stats.magic}</div>` +
+    `<div class="stat-box">🧣 保暖度: ${stats.warmth}</div>` +
+    `<div class="stat-box" style="grid-column: span 2; color: var(--gold); text-align:center;">⚔️ 綜合戰力: ${stats.totalPower}</div>`;
+  document.getElementById("activeSetsDisplay").innerHTML = activeSets.map(s =>
+    `<div class="set-badge">🔥 啟動套裝【${s.name}】：${s.desc}</div>`
+  ).join("") + (gObj ? `<div class="set-badge" style="border-color:var(--gem); color:var(--gem);">🏛️ 公會加成【${gObj.name} Lv.${gObj.level}】：全屬性 +${gObj.level * 3}%</div>` : "");
+
+  checkAchievements();
+  renderBag();
+  renderQuests();
+  renderDungeons();
+  renderShop();
+  renderMarket();
+  renderTopUp();
+  renderLeaderboard();
+  renderGuestbook(hostData);
+  renderGuild();
+  renderPets();
+  renderAchievements();
+}
+function renderBag() {
+  const bagEntries = Object.entries(myData.bag || {});
+  document.getElementById("bagList").innerHTML = bagEntries.length === 0
+    ? "裝備庫目前空空的，去商店或挑戰副本打寶吧！"
+    : bagEntries.map(([uid, inst]) => {
+        const isEquipped = myData.equippedUid?.[inst.slot] === uid;
+        const iStats = getInstanceStats(inst);
+        const upgradeCost = 50 + (inst.level || 0) * 40;
+        const canSocket = ["hat", "neck", "weapon"].includes(inst.slot);
+        const affixHtml = inst.affix ? `<br><span class="affix-tag">★ 稀有詞綴：${inst.affix.desc}</span>` : "";
+        const socketHtml = inst.socketedGem ? `<br><span style="color:var(--gem)">💎 已鑲嵌：${getInstanceDisplayName(inst.socketedGem)}</span>` : "";
+        const socketBtn = canSocket
+          ? (inst.socketedGem
+              ? `<button class="btn" onclick="unsocketGem('${uid}')">拆下珠寶</button>`
+              : `<button class="btn btn-gem" onclick="openSocketModal('${uid}')">💎 鑲嵌珠寶</button>`)
+          : "";
+        // 美妝時裝：顯示有效期限與續期按鈕
+        const makeup = isMakeupSlot(inst.slot);
+        let makeupHtml = "", renewBtn = "";
+        if (makeup) {
+          const remain = makeupRemainMs(inst);
+          if (!inst.expiresAt) makeupHtml = `<br><span style="color:var(--gold)">⏳ 尚未啟用（首次穿戴後開始計時 7 天）</span>`;
+          else if (remain > 0) makeupHtml = `<br><span style="color:var(--green)">⏳ 有效期剩餘 ${formatMakeupRemain(remain)}</span>`;
+          else makeupHtml = `<br><span style="color:var(--red)">⏳ 已過期（屬性加成失效，需續期）</span>`;
+          const mkBase = EQUIPMENT_DATA[inst.slot]?.[inst.baseId] || {};
+          const mkIcon = (mkBase.currency === "gems") ? "💎" : "💰";
+          renewBtn = `<button class="btn btn-gold" onclick="renewMakeup('${uid}')">⏳ 續期(${mkIcon}${mkBase.price || 0})</button>`;
+        }
+        return `<div class="list-item"><div><span class="slot-badge">${SLOT_NAMES[inst.slot] || inst.slot}</span><strong>${getInstanceDisplayName(inst)}</strong> ${isEquipped ? '<span style="color:var(--green)">[穿戴中]</span>' : ''}<br><small style="color:#a6adc8">體力+${iStats.maxHp} 魅力+${iStats.charm} 魔力+${iStats.magic} 保暖+${iStats.warmth}</small>${affixHtml}${socketHtml}${makeupHtml}</div><div style="text-align:right;">${isEquipped ? `<button class="btn" onclick="unequipSlot('${inst.slot}')">卸下</button>` : `<button class="btn btn-primary" onclick="equipInstance('${uid}')">穿戴</button>`}<button class="btn btn-rare" onclick="upgradeItem('${uid}')">🔨 強化(💰${upgradeCost})</button>${socketBtn}${renewBtn}</div></div>`;
+      }).join("");
+}
+function renderQuests() {
+  document.getElementById("questList").innerHTML = DAILY_QUEST_DEFS.map(q => {
+    const prog = Math.min(q.target, myData.daily?.progress?.[q.id] || 0);
+    const claimed = myData.daily?.claimed?.[q.id];
+    const done = prog >= q.target;
+    return `<div class="list-item"><div><strong>${q.title}</strong> (${prog}/${q.target})<br><small style="color:var(--gold)">獎勵：💰 ${q.rewardCoins} 金幣 + 💎 ${q.rewardGems} 鑽石  + 20 EXP</small></div><div>${claimed ? `<span style="color:var(--green)">已領取</span>` : `<button class="btn btn-gold" ${!done ? "disabled" : ""} onclick="claimQuest('${q.id}')">${done ? "領取獎勵" : "進行中"}</button>`}</div></div>`;
+  }).join("");
+}
+function renderDungeons() {
+  const myPower = calculateCatStats(myData).stats.totalPower;
+  const dungeonLimit = 5;
+  const dungeonUsed = Number(myData.daily?.dungeonChallengesUsed || 0);
+  const dungeonRemaining = Math.max(0, dungeonLimit - dungeonUsed);
+  document.getElementById("dungeonList").innerHTML =
+    `<div class="list-item"><strong>📅 今日挑戰次數：${dungeonUsed}/${dungeonLimit}</strong><span style="color:var(--gold)">剩餘 ${dungeonRemaining} 次</span></div>` +
+    DUNGEONS.map(dg => {
+    const powerColor = myPower >= dg.recPower ? "var(--green)" : "var(--red)";
+    return `<div class="list-item" style="border-left: 4px solid ${powerColor};"><div><strong>${dg.name}</strong> <small style="color:${powerColor}">(推薦戰力: ${dg.recPower})</small><br><small style="color:#a6adc8">首領：${dg.boss.name} | 場地：${ENVIRONMENTS[dg.envKey].name} | 經驗 +${Math.floor(dg.rewardExp * 0.4)}</small><br><small style="color:var(--rare)">🎁 ${dg.dropDesc}</small></div><div><button class="btn btn-danger" ${dungeonRemaining <= 0 || isBattling ? "disabled" : ""} onclick="challengeDungeon('${dg.id}')">⚔️ 挑戰 (-15⚡)</button></div></div>`;
+  }).join("");
+}
+function renderShop() {
+  const shopItems = [];
+  ["hat", "neck", "weapon", "jewelry", "lipstick", "eyeshadow", "lashes", "puff", "nails"].forEach(slot => {
+    Object.entries(EQUIPMENT_DATA[slot]).forEach(([id, item]) => {
+      if (item.source === "shop") shopItems.push({ slot, id, ...item });
+    });
+  });
+  document.getElementById("shopList").innerHTML = shopItems.map(item => {
+    const isGem = item.currency === "gems";
+    const makeup = isMakeupSlot(item.slot);
+    const owned = makeup ? Object.values(myData.bag || {}).find(it => it.slot === item.slot && it.baseId === item.id) : null;
+    const label = owned ? `${item.price} 續期` : `${item.price} 購買`;
+    const btn = isGem
+      ? `<button class="btn btn-gem" onclick="buyFromOfficialShop('${item.slot}', '${item.id}', ${item.price}, 'gems')">💎 ${label}</button>`
+      : `<button class="btn btn-gold" onclick="buyFromOfficialShop('${item.slot}', '${item.id}', ${item.price}, 'coins')">💰 ${label}</button>`;
+    const attr = `${item.magic ? `魔力+${item.magic} ` : ""}${item.charm ? `魅力+${item.charm} ` : ""}${item.warmth ? `保暖+${item.warmth} ` : ""}${item.maxHp ? `體力+${item.maxHp}` : ""}`;
+    const makeupTag = makeup ? `<span style="color:var(--gold); margin-left:6px;">⏳ 限時 ${item.durationDays || 7} 天</span>` : "";
+    return `<div class="list-item"><div><span class="slot-badge">${SLOT_NAMES[item.slot]}</span><strong>${item.name}</strong>${makeupTag}<br><small style="color:#a6adc8">${attr}</small></div><div>${btn}</div></div>`;
+  }).join("");
+}
+function renderMarket() {
+  document.getElementById("pendingCoins").innerText = myData.pendingEarnings?.coins || 0;
+  document.getElementById("pendingGems").innerText = myData.pendingEarnings?.gems || 0;
+  const sellSelect = document.getElementById("sellItemSelect");
+  const sellable = Object.entries(myData.bag || {}).filter(([uid, inst]) =>
+    myData.equippedUid?.[inst.slot] !== uid
+  );
+  sellSelect.innerHTML = sellable.length > 0
+    ? sellable.map(([uid, inst]) => `<option value="${uid}">[${SLOT_NAMES[inst.slot]}] ${getInstanceDisplayName(inst)}</option>`).join("")
+    : `<option value="">（無可上架裝備，需先卸下穿戴中的裝備）</option>`;
+  const entries = Object.entries(marketListings || {});
+  document.getElementById("marketList").innerHTML = entries.length === 0
+    ? "目前市場上沒有待售裝備～"
+    : entries.reverse().map(([listingId, listing]) => {
+        const inst = listing.item;
+        const iStats = getInstanceStats(inst);
+        const isMine = listing.sellerUid === myUid;
+        const currIcon = listing.currency === "gems" ? "💎" : "💰";
+        const btnClass = listing.currency === "gems" ? "btn-gem" : "btn-gold";
+        const actionBtn = `<span class="tag" style="color:var(--gold);">暫停交易</span>`;
+        const affixHtml = inst.affix ? `<br><span class="affix-tag">★ 稀有詞綴：${inst.affix.desc}</span>` : "";
+        return `<div class="list-item"><div><span class="slot-badge">${SLOT_NAMES[inst.slot] || inst.slot}</span><strong>${getInstanceDisplayName(inst)}</strong><br><small style="color:#a6adc8">賣家：${listing.sellerName} | 屬性：體+${iStats.maxHp} 魅+${iStats.charm} 魔+${iStats.magic} 暖+${iStats.warmth}</small>${affixHtml}</div><div>${actionBtn}</div></div>`;
+      }).join("");
+}
+function renderTopUp() {
+  document.getElementById("iapList").textContent = "目前暫停儲值，不提供模擬付款或商品購買。";
+}
+function escapePublicText(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+}
+function renderLeaderboard() {
+  const allUsers = { [myUid]: myData, ...mockPlayers };
+  const sorted = Object.entries(allUsers)
+    .map(([uid, u]) => ({ ...u, uid, power: calculateCatStats(u).stats.totalPower }))
+    .sort((a, b) => b.power - a.power);
+  const root = document.getElementById("leaderboardList");
+  root.replaceChildren();
+  sorted.forEach((u, idx) => {
+    const gName = u.guildId && guilds[u.guildId] ? `｜公會：${guilds[u.guildId].name}` : "";
+    const row = document.createElement("div"); row.className = "list-item";
+    const info = document.createElement("div");
+    const title = document.createElement("strong");
+    title.textContent = `#${idx + 1} ${u.name} (Lv.${u.level || 1}${u.rebirth ? ` / ${u.rebirth}轉` : ""})`;
+    const detail = document.createElement("small"); detail.style.color = "var(--gold)";
+    detail.textContent = `戰力: ${u.power} | 勝場: ${u.wins || 0} | 環境: ${(ENVIRONMENTS[u.environment] || ENVIRONMENTS.sunny_meadow).name}${gName}`;
+    info.append(title, document.createTextNode(u.uid === myUid ? " (你)" : ""), document.createElement("br"), detail);
+    row.append(info);
+    if (u.uid !== myUid) {
+      const actions = document.createElement("div");
+      const visit = document.createElement("button"); visit.className = "btn"; visit.textContent = "拜訪"; visit.addEventListener("click", () => window.visitRoom(u.uid));
+      const pvp = document.createElement("button"); pvp.className = "btn btn-danger"; pvp.textContent = "PvP 切磋"; pvp.addEventListener("click", () => window.challengePlayer(u.uid));
+      actions.append(visit, pvp); row.append(actions);
+    }
+    root.append(row);
+  });
+}
+function renderGuestbook(hostData) {
+  const list = hostData.guestbook ? Object.values(hostData.guestbook) : [];
+  document.getElementById("guestbookList").innerHTML = list.length === 0 ? "目前還沒有留言喔～"
+    : list.slice().reverse().map(m => `<div class="list-item"><div><strong>${escapePublicText(m.fromName)}</strong>：${escapePublicText(m.text)} ${m.giftCoins > 0 ? ` (贈送 ${escapePublicText(m.giftCoins)} 金幣!)` : ""}</div></div>`).join("");
+}
+function renderGuild() {
+  const g = myData.guildId ? guilds[myData.guildId] : null;
+  const statusBox = document.getElementById("guildStatusBox");
+  const notJoined = document.getElementById("guildNotJoined");
+  const joined = document.getElementById("guildJoined");
+  if (g) {
+    notJoined.style.display = "none";
+    joined.style.display = "block";
+    const me = (g.members || []).find(m => m.uid === myUid);
+    const myRole = me ? me.role : "成員";
+    const expState = getGuildExpState(g.exp || 0);
+    const gLevel = Math.min(g.level || expState.level, GUILD_MAX_LEVEL);
+    const pct = expState.needExp > 0 ? Math.min(100, Math.round(expState.curExp / expState.needExp * 100)) : 100;
+    const donateLeft = Math.max(0, GUILD_DONATE_PER_DAY - (myData.guildDonateDate === getTodayStr() ? (myData.guildDonateCount || 0) : 0));
+    const donateLeftEl = document.getElementById("guildDonateLeft");
+    if (donateLeftEl) donateLeftEl.innerText = ` 今日剩餘捐獻次數：${donateLeft} / ${GUILD_DONATE_PER_DAY}`;
+    statusBox.innerHTML = `<div class="rebirth-banner" style="border-color:var(--gem);">
+      <strong style="color:var(--gem); font-size:16px;">🏛️ ${g.name}</strong>
+      <span class="tag" style="color:var(--gold); margin-left:6px;">Lv.${gLevel}</span>
+      <p style="font-size:13px; margin:8px 0 4px;">會長寄語：${g.notice || "（無）"}</p>
+      <div style="font-size:13px;">我的職位：<strong>${myRole}</strong> ｜ 我的累計貢獻：<strong style="color:var(--gold)">${myData.guildContribution || 0}</strong> 點</div>
+      <div style="font-size:13px; color:var(--green); margin-top:4px;">公會加成：全屬性 +${Math.round(gLevel * GUILD_BONUS_PER_LEVEL * 100)}%</div>
+      <div class="prog-outer" style="margin-top:8px;"><div class="prog-inner" style="width:${pct}%;"></div></div>
+      <div style="font-size:11px; color:#a6adc8; margin-top:4px;">公會等級 Lv.${gLevel}${gLevel >= GUILD_MAX_LEVEL ? "（已達等級上限）" : `，本級經驗 ${expState.curExp} / ${expState.needExp}（升級需 ${expState.needExp} 貢獻）`}</div>
+      <div style="font-size:11px; color:var(--gold); margin-top:4px;">今日剩餘捐獻次數：${donateLeft} / ${GUILD_DONATE_PER_DAY}</div>
+    </div>`;
+    document.getElementById("guildMembers").innerHTML = (g.members || []).map(m =>
+      `<div class="list-item"><div><strong>${m.name}</strong> ${m.uid === myUid ? "(你)" : ""}<br><small style="color:#a6adc8">職位：${m.role}｜貢獻：${m.contribution || 0}</small></div></div>`
+    ).join("");
+  } else {
+    notJoined.style.display = "block";
+    joined.style.display = "none";
+    statusBox.innerHTML = `<div class="set-badge" style="border-color:var(--gem); color:var(--gem);">你目前尚未加入任何公會。加入公會可獲得全屬性加成，還能與成員一起成長！</div>`;
+    const list = Object.values(guilds);
+    document.getElementById("guildList").innerHTML = list.length === 0
+      ? "目前沒有可加入的公會，試著自己建立一個吧！"
+      : list.map(gx => `<div class="list-item"><div><strong>${gx.name}</strong> <span class="tag" style="color:var(--gold)">Lv.${gx.level}</span><br><small style="color:#a6adc8">成員 ${(gx.members || []).length} 人｜加成 全屬性 +${Math.round(Math.min(gx.level || 1, GUILD_MAX_LEVEL) * GUILD_BONUS_PER_LEVEL * 100)}%</small><br><small style="color:#a6adc8">${gx.notice || ""}</small></div><span class="tag" style="color:var(--gold);">暫停加入</span></div>`).join("");
+  }
+}
+function renderPets() {
+  const eggs = myData.eggs || [];
+  const nestEl = document.getElementById("eggNestCount");
+  if (nestEl) nestEl.innerText = `巢位 ${eggs.length} / 3`;
+  const eggListEl = document.getElementById("eggList");
+  if (eggListEl) {
+    eggListEl.innerHTML = eggs.length === 0
+      ? `<p style="font-size:13px; color:#a6adc8;">目前沒有孵化中的蛋，快去買一顆吧！</p>`
+      : eggs.map(e => {
+          const remain = e.startTime + e.duration - Date.now();
+          const done = remain <= 0;
+          const pct = Math.min(100, Math.max(0, ((e.duration - remain) / e.duration) * 100));
+          const r = EGG_RECIPES[e.type] || EGG_RECIPES.normal;
+          return `<div class="pet-chip" style="border-left-color:${done ? "var(--green)" : "var(--rare)"};">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <strong>${r.name}</strong>
+              ${done ? `<button class="btn btn-gold" onclick="claimHatch('${e.uid}')">🐣 領取孵化</button>` : `<small style="color:#a6adc8;">剩餘 ${Math.ceil(remain / 1000)} 秒</small>`}
+            </div>
+            <div class="prog-outer"><div class="prog-inner" style="width:${pct}%; background:${done ? "var(--green)" : "var(--gem)"}"></div></div>
+          </div>`;
+        }).join("");
+  }
+  const pets = myData.pets || [];
+  const petListEl = document.getElementById("petList");
+  if (petListEl) {
+    petListEl.innerHTML = pets.length === 0
+      ? `<p style="font-size:13px; color:#a6adc8;">還沒有任何寵物，孵化一顆蛋試試吧！</p>`
+      : pets.map(p => {
+          const sp = PET_SPECIES.find(s => s.id === p.speciesId) || { name: "神秘寵物" };
+          const rarity = PET_RARITIES[p.rarity] || PET_RARITIES.common;
+          return `<div class="pet-chip" style="border-left-color:${rarity.color};">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <div><strong class="rarity-${p.rarity}">${sp.name}${p.gender || ""}</strong> <span class="tag rarity-${p.rarity}">${rarity.name}</span><br>
+              <small style="color:#a6adc8">加成：全屬性 +${petBonusPctText(p)}${petBreedCooldownText(p)}</small></div>
+              <button class="btn btn-danger" onclick="releasePet('${p.uid}')">放生</button>
+            </div></div>`;
+        }).join("");
+  }
+  const selA = document.getElementById("breedParentA");
+  const selB = document.getElementById("breedParentB");
+  if (selA && selB) {
+    const prevA = selA.value, prevB = selB.value;
+    const opts = pets.map(p => `<option value="${p.uid}">${petLabel(p)}</option>`).join("") || `<option value="">（尚無寵物）</option>`;
+    selA.innerHTML = opts;
+    selB.innerHTML = opts;
+    if (prevA) selA.value = prevA;
+    if (prevB) selB.value = prevB;
+  }
+}
+function renderAchievements() {
+  checkAchievements();
+  const unlocked = myData.achievements?.unlocked || {};
+  const claimed = myData.achievements?.claimed || {};
+  const ownedTitles = ACHIEVEMENTS.filter(a => claimed[a.id] && TITLES[a.title]);
+  const curTitle = myData.activeTitle && TITLES[myData.activeTitle] ? TITLES[myData.activeTitle].name : "（無）";
+  const curEffect = myData.activeTitle ? titleEffectText(myData.activeTitle) : "";
+  document.getElementById("titleBox").innerHTML =
+    `<div class="set-badge" style="border-color:var(--accent); color:var(--accent);">當前佩戴稱號：<strong>${curTitle}</strong>${curEffect ? `（${curEffect}）` : ""}</div>` +
+    `<div style="margin-top:8px;">${ownedTitles.length === 0
+      ? `<span style="font-size:12px; color:#a6adc8;">尚未解鎖任何稱號，完成並領取成就即可獲得。</span>`
+      : ownedTitles.map(a => `<span class="title-chip ${myData.activeTitle === a.title ? "active" : ""}" title="${titleEffectText(a.title)}" onclick="setActiveTitle('${a.title}')">${TITLES[a.title].name}</span>`).join("")}</div>`;
+  document.getElementById("achievementList").innerHTML = ACHIEVEMENTS.map(a => {
+    const isUnlocked = !!unlocked[a.id];
+    const isClaimed = !!claimed[a.id];
+    const cls = isClaimed ? "ach-card done" : (isUnlocked ? "ach-card ready" : "ach-card");
+    const tstatus = isClaimed ? `<span style="color:var(--green)">✔ 已完成</span>` : (isUnlocked ? `<span style="color:var(--gold)">🎁 可領取</span>` : `<span style="color:#a6adc8">進行中</span>`);
+    const btn = isClaimed ? "" : `<button class="btn btn-gold" ${!isUnlocked ? "disabled" : ""} onclick="claimAchievement('${a.id}')">領取獎勵</button>`;
+    const tname = TITLES[a.title] ? TITLES[a.title].name : "";
+    return `<div class="${cls}"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px;"><div><strong>${a.name}</strong> ${tstatus}<br><small style="color:#a6adc8">${a.desc}</small><br><small style="color:var(--gold)">獎勵：💰${a.rewardCoins} + 💎${a.rewardGems} + 稱號【${tname}】</small></div><div>${btn}</div></div></div>`;
+  }).join("");
+}
+
+// ==========================================
+// 14. 基礎互動與 Firebase 同步
+// ==========================================
+const TAB_LABELS = {
+  tabBag: "裝備庫與珠寶鑲嵌", tabRebirth: "血脈轉生", tabQuests: "每日任務", tabDungeon: "挑戰副本",
+  tabShop: "商店", tabMarket: "交易市場", tabTopUp: "儲值", tabRank: "排行榜", tabGuest: "留言板",
+  tabGuild: "公會", tabPets: "寵物與孵蛋", tabAchievements: "成就稱號"
+};
+let tabViewCounts = {};
+window.switchTab = (tabId) => {
+  document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
+  const t = document.getElementById(tabId);
+  if (t) t.classList.add("active");
+  document.querySelectorAll(".tabs .btn[data-tab]").forEach(b => {
+    b.setAttribute("aria-selected", b.getAttribute("data-tab") === tabId ? "true" : "false");
+  });
+  tabViewCounts[tabId] = (tabViewCounts[tabId] || 0) + 1;
+  const nav = document.getElementById("tabNavigator");
+  if (nav) nav.innerText = `📍 目前分頁：${TAB_LABELS[tabId] || tabId}（第 ${tabViewCounts[tabId]} 次檢視）`;
+};
+window.changeEnvironment = (envId) => {
+  myData.environment = envId;
+  const d = document.getElementById("envDesc");
+  if (d && ENVIRONMENTS[envId]) d.innerText = ENVIRONMENTS[envId].desc;
+  syncToFirebase();
+  refreshUI();
+};
+window.petCat = () => {
+  checkDailyResetAndEnergy();
+  if (myData.energy < 5) return alert("體力不足 5 點！請吃魚乾恢復體力。");
+  myData.energy -= 5;
+  myData.coins += 15;
+  myData.score += 10;
+  gainExp(15);
+  addQuestProgress("q_pet", 1);
+  syncToFirebase();
+  refreshUI();
+};
+const DAILY_FREE_SNACK_LIMIT = 3;
+window.eatSnack = () => {
+  checkDailyResetAndEnergy();
+  if (!myData.daily) myData.daily = { date: getTodayStr(), progress: {}, claimed: {} };
+  const used = Number(myData.daily.freeSnacksUsed || 0);
+  if (used >= DAILY_FREE_SNACK_LIMIT) {
+    const btn = document.getElementById("eatSnackBtn");
+    if (btn) btn.textContent = "🐟 今日免費魚乾已用完";
+    return;
+  }
+  myData.daily.freeSnacksUsed = used + 1;
+  myData.energy = 100;
+  myData.lastEnergyTime = Date.now();
+  syncToFirebase();
+  refreshUI();
+};
+window.changeFur = (furId) => { myData.appearance.fur = furId; syncToFirebase(); refreshUI(); };
+window.visitRoom = (targetUid) => {
+  currentRoomUid = targetUid;
+  if (isFirebaseConfigured && db && fb && targetUid !== myUid) {
+    // 新留言存放在獨立 guestbooks 節點；同時讀取舊路徑，保留既有留言顯示。
+    Promise.all([
+      fb.get(fb.ref(db, `publicProfiles/${targetUid}/guestbook`)),
+      fb.get(fb.ref(db, `guestbooks/${targetUid}`))
+    ]).then(([legacySnap, newSnap]) => {
+      if (mockPlayers[targetUid]) {
+        mockPlayers[targetUid].guestbook = {
+          ...(legacySnap.val() || {}),
+          ...(newSnap.val() || {})
+        };
+      }
+      refreshUI();
+    }).catch(err => console.error("讀取留言失敗：", err));
+  }
+  refreshUI();
+};
+window.goHome = () => { currentRoomUid = myUid; refreshUI(); };
+window.sendMessage = async (giftCoins) => {
+  if (giftCoins > 0) return alert("留言送金幣功能目前暫停，仍可使用純留言。");
+  const input = document.getElementById("msgInput");
+  const text = input.value.trim();
+  if (!text) return alert("請輸入留言！");
+  if (giftCoins > 0) {
+    if (currentRoomUid === myUid) return alert("不能送金幣給自己！");
+    if (myData.coins < giftCoins) return alert("金幣不足！");
+    myData.coins -= giftCoins;
+  }
+  const newMsg = { fromUid: myUid || "local_player", fromName: myData.name, text, giftCoins: 0, timestamp: Date.now() };
+  if (isFirebaseConfigured && db && fb) {
+    // 新留言寫入獨立節點，不需要取得或修改被留言者的公開個人資料。
+    await fb.push(fb.ref(db, `guestbooks/${currentRoomUid}`), newMsg);
+  } else {
+    const target = (currentRoomUid === myUid) ? myData : mockPlayers[currentRoomUid];
+    if (target) {
+      if (!target.guestbook) target.guestbook = [];
+      target.guestbook.push(newMsg);
+    }
+  }
+  input.value = "";
+  refreshUI();
+};
+function buildPublicProfile() {
+  // 公開資料只包含拜訪、排行榜與 PvP 顯示所需欄位，不包含金幣、鑽石、背包或待領收益。
+  const publicBag = {};
+  Object.values(myData.equippedUid || {}).forEach(uid => {
+    const item = uid ? myData.bag?.[uid] : null;
+    if (item) publicBag[uid] = item;
+  });
+  return {
+    name: myData.name || "未命名喵",
+    level: myData.level || 1,
+    exp: myData.exp || 0,
+    rebirth: myData.rebirth || 0,
+    wins: myData.wins || 0,
+    score: myData.score || 0,
+    environment: myData.environment || "sunny_meadow",
+    appearance: myData.appearance || {},
+    equippedUid: myData.equippedUid || {},
+    bag: publicBag,
+    pets: myData.pets || [],
+    activeTitle: myData.activeTitle || null,
+    guildId: myData.guildId || null,
+    updatedAt: Date.now()
+  };
+}
+function syncToFirebase() {
+  if (!isFirebaseConfigured || !db || !fb || !myUid) return;
+  const { stats } = calculateCatStats(myData);
+  // 私人遊戲存檔仍只寫入自己的 users/{uid} 節點。
+  fb.update(fb.ref(db, `users/${myUid}`), {
+    name: myData.name, level: myData.level || 1, exp: myData.exp || 0, rebirth: myData.rebirth || 0,
+    lastAfkTime: myData.lastAfkTime, afkExp: myData.afkExp || 0, afkCoins: myData.afkCoins || 0,
+    coins: myData.coins, gems: myData.gems || 0,
+    score: myData.score, wins: myData.wins || 0,
+    energy: myData.energy, lastEnergyTime: myData.lastEnergyTime, daily: myData.daily,
+    environment: myData.environment, appearance: myData.appearance,
+    equippedUid: myData.equippedUid, bag: myData.bag,
+    unlockedEnv: myData.unlockedEnv, pendingEarnings: myData.pendingEarnings,
+    guildId: myData.guildId, guildContribution: myData.guildContribution || 0, guildDonated: myData.guildDonated || 0,
+    guildDonateDate: myData.guildDonateDate || "", guildDonateCount: myData.guildDonateCount || 0,
+    pets: myData.pets || [], eggs: myData.eggs || [], petSeq: myData.petSeq || 0,
+    achievements: myData.achievements, activeTitle: myData.activeTitle, dungeonWins: myData.dungeonWins || 0,
+    stats
+  });
+  // 另寫一份可供其他玩家讀取的精簡公開資料。
+  fb.update(fb.ref(db, `publicProfiles/${myUid}`), buildPublicProfile());
+}
+function syncGuildsToFirebase() {
+  if (!isFirebaseConfigured || !db || !fb) return;
+  fb.update(fb.ref(db, "guilds"), guilds);
+}
+
+// ==========================================
+// 15. 啟動
+// ==========================================
+async function initFirebase() {
+  try {
+    const appMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+    const authMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+    const dbMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
+    const app = appMod.initializeApp(firebaseConfig);
+    auth = authMod.getAuth(app);
+    db = dbMod.getDatabase(app);
+    fb = {
+      ref: dbMod.ref, get: dbMod.get, update: dbMod.update, push: dbMod.push,
+      onValue: dbMod.onValue, query: dbMod.query, limitToLast: dbMod.limitToLast
+    };
+    authMod.signInAnonymously(auth).catch(err => {
+      document.getElementById("connStatus").innerText = "❌ Firebase 登入失敗：" + err.message;
+    });
+    authMod.onAuthStateChanged(auth, async (user) => {
+      if (!user) return;
+      myUid = user.uid;
+      currentRoomUid = myUid;
+      document.getElementById("connStatus").innerText = `🟢 已連線至 Firebase (UID: ${myUid.slice(0, 6)}...)`;
+      const snap = await fb.get(fb.ref(db, `users/${myUid}`));
+      if (snap.exists()) myData = { ...myData, ...snap.val() };
+// 確認 Firebase 雲端資料已讀取完成
+firebaseDataLoaded = true;
+
+      // 登入後建立/更新自己的公開資料副本，供其他玩家拜訪與排行榜使用。
+      syncToFirebase();
+      // 其他玩家只訂閱公開資料，不再訂閱 users 根節點的私人存檔。
+      fb.onValue(fb.query(fb.ref(db, "publicProfiles"), fb.limitToLast(50)), (snapshot) => {
+        const all = snapshot.val() || {};
+        delete all[myUid];
+        mockPlayers = all;
+        refreshUI();
+      });
+      // 自己的留言區獨立訂閱；其他玩家的留言在拜訪時另行讀取。
+      // 保留舊留言並監聽新留言節點；新規則可獨立授權留言寫入。
+      const legacyGuestbook = await fb.get(fb.ref(db, `publicProfiles/${myUid}/guestbook`));
+      fb.onValue(fb.ref(db, `guestbooks/${myUid}`), (snapshot) => {
+        myData.guestbook = {
+          ...(legacyGuestbook.val() || {}),
+          ...(snapshot.val() || {})
+        };
+        refreshUI();
+      });
+      fb.onValue(fb.ref(db, "market_listings"), (snapshot) => {
+        marketListings = snapshot.val() || {};
+        refreshUI();
+      });
+      fb.onValue(fb.ref(db, "guilds"), (snapshot) => {
+        if (snapshot.exists()) {
+          guilds = snapshot.val();
+          refreshUI();
+        }
+      });
+    });
+    refreshUI();
+  } catch (e) {
+    document.getElementById("connStatus").innerText = "🔴 Firebase 載入失敗，已切換為單機展示模式：" + e.message;
+    refreshUI();
+  }
+}
+
+if (isFirebaseConfigured) {
+  initFirebase();
+} else {
+  document.getElementById("connStatus").innerText = "🟡 目前為單機展示模式（填入 firebaseConfig 即可啟用多人連線與全服拍賣）";
+  refreshUI();
+}
+
+setInterval(() => {
+  updateAfkProgress();
+  const e1 = document.getElementById("afkPendingExp"); if (e1) e1.innerText = Math.floor((myData.afkExp || 0) * 0.4);
+  const e2 = document.getElementById("afkPendingCoins"); if (e2) e2.innerText = myData.afkCoins || 0;
+  const petsTab = document.getElementById("tabPets");
+  if (petsTab && petsTab.classList.contains("active")) renderPets();
+}, 1000);
+
+renderCanvas();
+</script>
+
+</body>
+</html>
