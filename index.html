@@ -61,6 +61,25 @@
   .title-chip.active { border-color: var(--gold); color: var(--gold); background: rgba(249,226,175,.12); }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   @media (max-width: 520px) { .grid2 { grid-template-columns: 1fr; } }
+
+  /* Mobile navigation repair: presentation only. */
+  .ecat-quick-nav { position:fixed; z-index:1001; bottom:0; left:0; right:0; display:flex; justify-content:center; gap:10px; padding:9px 12px calc(9px + env(safe-area-inset-bottom, 0px)); background:#1e1e2ef5; border-top:1px solid #585b70; box-shadow:0 -4px 16px #0005; }
+  body { padding-bottom:calc(92px + env(safe-area-inset-bottom, 0px)); }
+  .ecat-quick-nav .btn { display:inline-flex; align-items:center; justify-content:center; gap:4px; min-height:46px; min-width:140px; margin:0; padding:10px 12px; font-size:15px; text-decoration:none; text-align:center; }
+  .ecat-quick-nav .btn:focus-visible, .ecat-return-inline:focus-visible { outline:2px solid var(--gem); outline-offset:3px; }
+  .ecat-return-inline { min-height:44px; margin-top:12px; font-size:14px; }
+  .modal-overlay { padding-bottom:calc(70px + env(safe-area-inset-bottom, 0px)); }
+  .modal-box { max-height:calc(100vh - 100px - env(safe-area-inset-bottom, 0px)); max-height:calc(100dvh - 100px - env(safe-area-inset-bottom, 0px)); }
+  @media (max-width:900px) {
+    body { padding-left:12px; padding-right:12px; }
+    .container { grid-template-columns:minmax(0,1fr); }
+    .container > div,.card,.list-item > div { min-width:0; }
+    .card { overflow-wrap:anywhere; }
+    canvas { max-width:100%; height:auto; }
+    .tabs .btn { min-height:44px; }
+    .ecat-quick-nav .btn { flex:1; min-width:0; max-width:300px; }
+    .battle-log { overscroll-behavior:contain; }
+  }
 </style>
 </head>
 <body>
@@ -198,6 +217,7 @@
         <span id="p2HpText">100/100</span>
       </div>
       <div class="battle-log" id="battleLog" style="margin-top:10px;"></div>
+      <button type="button" class="btn btn-primary ecat-return-inline" id="ecat-battle-home">🏠 回到貓窩</button>
     </div>
   </div>
 
@@ -2336,6 +2356,23 @@ window.visitRoom = (targetUid) => {
   refreshUI();
 };
 window.goHome = () => { currentRoomUid = myUid; refreshUI(); };
+// Navigation only: return to the home room and default equipment tab without reloading.
+window.returnToCatHome = () => {
+  closeSocketModal();
+  closeCheckout();
+  if (currentRoomUid !== myUid) goHome();
+  switchTab("tabBag");
+  window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+};
+document.getElementById("ecat-home-button").addEventListener("click", window.returnToCatHome);
+document.getElementById("ecat-battle-home").addEventListener("click", window.returnToCatHome);
+document.getElementById("ecat-portal-link").addEventListener("click", (event) => {
+  if (isBattling) {
+    event.preventDefault();
+    alert("戰鬥正在進行中，請等戰鬥結束後再返回老黃魚，避免中斷戰鬥結算。");
+  }
+});
+
 window.sendMessage = async (giftCoins) => {
   if (giftCoins > 0) return alert("留言送金幣功能目前暫停，仍可使用純留言。");
   const input = document.getElementById("msgInput");
@@ -2494,5 +2531,10 @@ setInterval(() => {
 renderCanvas();
 </script>
 
+
+  <nav class="ecat-quick-nav" aria-label="遊戲快速返回">
+    <button type="button" class="btn btn-primary" id="ecat-home-button">🏠 回到貓窩</button>
+    <a class="btn btn-gem" id="ecat-portal-link" href="https://lao-huang-yu.vividcraft128.chatgpt.site/">🐠 返回老黃魚</a>
+  </nav>
 </body>
 </html>
