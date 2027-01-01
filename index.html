@@ -80,6 +80,11 @@
     .ecat-quick-nav .btn { flex:1; min-width:0; max-width:300px; }
     .battle-log { overscroll-behavior:contain; }
   }
+
+  /* ECAT_HOME_NAV_V2: scroll target and native links work even before the game module. */
+  #roomTitle { scroll-margin-top:12px; }
+  a.ecat-return-inline { display:inline-flex; align-items:center; justify-content:center; text-decoration:none; }
+  #ecat-home-feedback { position:fixed; z-index:1002; bottom:calc(70px + env(safe-area-inset-bottom, 0px)); left:50%; transform:translateX(-50%); padding:8px 14px; border-radius:10px; background:#313244; border:1px solid #89b4fa; color:#cdd6f4; white-space:nowrap; pointer-events:none; }
 </style>
 </head>
 <body>
@@ -217,7 +222,7 @@
         <span id="p2HpText">100/100</span>
       </div>
       <div class="battle-log" id="battleLog" style="margin-top:10px;"></div>
-      <button type="button" class="btn btn-primary ecat-return-inline" id="ecat-battle-home">🏠 回到貓窩</button>
+      <a class="btn btn-primary ecat-return-inline" href="#roomTitle" id="ecat-battle-home">🏠 回到貓窩</a>
     </div>
   </div>
 
@@ -2356,16 +2361,16 @@ window.visitRoom = (targetUid) => {
   refreshUI();
 };
 window.goHome = () => { currentRoomUid = myUid; refreshUI(); };
-// Navigation only: return to the home room and default equipment tab without reloading.
+// ECAT_HOME_NAV_V2: navigation only; keep battle settlement and saved data intact.
 window.returnToCatHome = () => {
-  closeSocketModal();
-  closeCheckout();
-  if (currentRoomUid !== myUid) goHome();
-  switchTab("tabBag");
-  window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  // Each step is isolated so an unrelated dialog or render error cannot stop navigation.
+  try { window.closeSocketModal(); } catch (err) { console.warn("Close socket dialog:", err); }
+  try { window.closeCheckout(); } catch (err) { console.warn("Close checkout dialog:", err); }
+  try { window.switchTab("tabBag"); } catch (err) { console.warn("Select home tab:", err); }
+  if (currentRoomUid !== myUid) {
+    try { window.goHome(); } catch (err) { console.warn("Restore home room:", err); }
+  }
 };
-document.getElementById("ecat-home-button").addEventListener("click", window.returnToCatHome);
-document.getElementById("ecat-battle-home").addEventListener("click", window.returnToCatHome);
 document.getElementById("ecat-portal-link").addEventListener("click", (event) => {
   if (isBattling) {
     event.preventDefault();
@@ -2533,8 +2538,63 @@ renderCanvas();
 
 
   <nav class="ecat-quick-nav" aria-label="遊戲快速返回">
-    <button type="button" class="btn btn-primary" id="ecat-home-button">🏠 回到貓窩</button>
+    <a class="btn btn-primary" href="#roomTitle" id="ecat-home-button">🏠 回到貓窩</a>
     <a class="btn btn-gem" id="ecat-portal-link" href="https://lao-huang-yu.vividcraft128.chatgpt.site/">🐠 返回老黃魚</a>
   </nav>
+<div id="ecat-home-feedback" role="status" aria-live="polite" hidden></div>
+
+<!-- ECAT_HOME_NAV_V2: native anchor plus independent, deferred-safe UI handler -->
+<script>
+(function () {
+  'use strict';
+  function restoreHomeUI() {
+    var target = document.getElementById('roomTitle');
+    var homeTab = document.getElementById('tabBag');
+    // This is an independent fallback when the game module did not bind its events.
+    if (homeTab) {
+      document.querySelectorAll('.tab-content').forEach(function (panel) {
+        panel.classList.toggle('active', panel === homeTab);
+      });
+      document.querySelectorAll('.tabs .btn[data-tab]').forEach(function (button) {
+        button.setAttribute('aria-selected', button.getAttribute('data-tab') === 'tabBag' ? 'true' : 'false');
+      });
+      var nav = document.getElementById('tabNavigator');
+      if (nav && nav.textContent.indexOf('裝備庫與珠寶鑲嵌') === -1) {
+        nav.textContent = '📍 目前分頁：裝備庫與珠寶鑲嵌';
+      }
+    }
+    if (target) {
+      // iOS/LINE WebView, desktop and standalone Safari each support the native link.
+      // Also scroll explicitly after the browser has laid out the newly active tab.
+      try { target.scrollIntoView({block:'start', inline:'nearest', behavior:'auto'}); }
+      catch (err) { try { target.scrollIntoView(true); } catch (ignored) {} }
+    }
+  }
+  function returnHome(event) {
+    // Preserve the anchor's native default action; no reload or new tab is required.
+    var gameReady = typeof window.returnToCatHome === 'function';
+    if (gameReady) {
+      try { window.returnToCatHome(); } catch (err) { console.warn('Return to cat room:', err); }
+    }
+    restoreHomeUI();
+    if (typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(function () { window.requestAnimationFrame(restoreHomeUI); });
+    }
+    var feedback = document.getElementById('ecat-home-feedback');
+    if (feedback) {
+      var stillVisiting = document.getElementById('returnHomeBtn');
+      var visiting = stillVisiting && stillVisiting.style.display !== 'none';
+      feedback.textContent = gameReady && !visiting ? '已返回貓窩' : '已定位貓窩；正在等待遊戲就緒';
+      feedback.hidden = false;
+      clearTimeout(returnHome.timer);
+      returnHome.timer = setTimeout(function () { feedback.hidden = true; }, 3000);
+    }
+  }
+  ['ecat-home-button', 'ecat-battle-home'].forEach(function (id) {
+    var link = document.getElementById(id);
+    if (link) link.addEventListener('click', returnHome);
+  });
+})();
+</script>
 </body>
 </html>
